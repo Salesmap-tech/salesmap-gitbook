@@ -107,6 +107,10 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 > 이 딜 목록의 담당자를 박지성으로 변경해줘. 처리 완료 후 실제로 변경된 건수와 실패한 항목도 알려줘.
 
+일괄 수정 전에 `salesmap-list-properties`에서 필드, `salesmap-list-associations`에서 관계의 `batchUpdate.modes`를 확인하세요. `replace`는 기존 값을 교체하고, `add`는 기존 복수 값이나 연결을 유지하면서 항목을 추가합니다. 예를 들어 `add`를 지원하는 복수 고객 관계에는 기존 연결을 유지한 채 고객을 추가할 수 있습니다. `[]`는 **이 일괄 수정 도구에서 지원하지 않는다**는 뜻이며, 전용 수정 도구의 지원 여부는 별도로 확인해야 합니다.
+
+지원 모드가 표시되어도 수정 권한이 있다는 뜻은 아닙니다. 실제 요청 시 연결에 부여된 ‘조회 및 변경’ 권한, 사용자와 레코드의 수정 권한, 필수값과 연결 제약을 확인합니다.
+
 일괄 수정은 접수 후 처리됩니다. “접수됐다”는 답변을 받았다면 완료 여부도 확인해 달라고 요청하세요. 결과가 불명확하면 실제 값을 먼저 확인하고, 아직 필요한 변경만 요청하세요.
 
 ### 파이프라인 단계별 체류시간
@@ -266,8 +270,8 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | --- | --- |
 | `salesmap-get-user-details` | 연결한 계정·워크스페이스와 허용 권한 확인 |
 | `salesmap-list-objects` | 사용할 수 있는 딜·고객·회사 등의 종류와 지원 작업 확인 |
-| `salesmap-list-properties` | 딜·고객 등의 항목과 생성 시 직접 채울 필드(`createObjectRequirement`) 확인. 조회 가능 필드와 검색 조건·정렬·집계 지원 여부를 구분하고, 상품 검색·목록 및 견적·견적 품목의 기본 반환 필드도 확인 |
-| `salesmap-list-associations` | 딜·할 일·리드·고객·회사·커스텀 객체에서 선택할 수 있는 관계 확인 |
+| `salesmap-list-properties` | 딜·고객 등의 항목, 생성 시 직접 채울 필드(`createObjectRequirement`), 필드별 일괄 수정 모드(`batchUpdate.modes`) 확인. 조회 가능 필드와 검색 조건·정렬·집계 지원 여부를 구분하고, 상품 검색·목록 및 견적·견적 품목의 기본 반환 필드도 확인 |
+| `salesmap-list-associations` | 딜·할 일·리드·고객·회사·커스텀 객체에서 선택할 수 있는 관계와 관계별 일괄 수정 모드(`batchUpdate.modes`) 확인 |
 | `salesmap-get-pipelines` | 파이프라인·단계 목록과 딜 단계의 사유 작성 설정(`requiresFailureReason`) 확인 |
 | `salesmap-list-users` | 워크스페이스의 사용자와 현재 상태 확인 |
 | `salesmap-list-teams` | 팀과 직접 소속된 멤버 조회. 하위 팀 멤버는 포함하지 않음 |
@@ -277,7 +281,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | 도구 | 할 수 있는 일 |
 | --- | --- |
 | `salesmap-search-objects` | 조건에 맞는 딜·할 일·리드·고객·회사·상품·커스텀 객체 검색·정렬. 필드 안내에서 지원되는 연결 레코드·팀 조건도 사용. 할 일은 종일 여부와 반복 규칙 반환 |
-| `salesmap-batch-read-objects` | 딜·할 일·리드·고객·회사·커스텀 객체의 상세 정보와 선택한 관계의 연결 데이터 조회. 할 일은 종일 여부와 반복 규칙을 반환하며 대표 연결은 `isMain`으로 표시 |
+| `salesmap-batch-read-objects` | 딜·할 일·리드·고객·회사·커스텀 객체의 상세 정보와 선택한 관계의 연결 데이터 조회. 적용된 관계 정보(`appliedAssociationList`)에도 일괄 수정 모드가 포함됨. 할 일은 종일 여부와 반복 규칙을 반환하며 대표 연결은 `isMain`으로 표시 |
 | `salesmap-aggregate-objects` | 딜·할 일·리드·고객·회사·상품·커스텀 객체의 개수·숫자 합계·그룹별 현황 집계. 상품 금액은 원화 등록 가격이며 매출 집계는 지원하지 않음. 검색과 같은 연결 레코드·팀 필터 적용 |
 | `salesmap-get-my-overdue-todos` | 현재 사용자가 담당한 이전 7일의 미완료·비반복 할 일 조회. 한국 시간 오늘은 제외. 종일 여부를 반환하며 반복 규칙은 `null` |
 | `salesmap-get-stage-durations` | 딜·리드의 단계별 체류시간 조회. 종료된 방문의 누적 시간과 현재 방문에서 경과한 시간을 구분 |
@@ -308,7 +312,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-update-note` | 조회·수정 권한이 있는 기존 노트 한 건의 본문, 유형 또는 둘 다 교체. 첨부·연결은 유지 |
 | `salesmap-create-quote` | 기존 상품을 선택해 딜·리드에 견적 한 건 생성 |
 | `salesmap-create-property` | 일반 필드 단건 생성. 노트·관계·계산 필드 생성과 기존 필드 변경은 지원하지 않음 |
-| `salesmap-batch-update-objects` | 딜·리드·고객·회사·상품·커스텀 객체에 동일한 필드 변경을 일괄 접수. 할 일·노트·견적 수정은 지원하지 않음 |
+| `salesmap-batch-update-objects` | 딜·리드·고객·회사·상품·커스텀 객체에 동일한 필드 변경을 일괄 접수. 대상 필드·관계가 지원하는 모드로 교체하거나 복수 값을 추가. 할 일·노트·견적 수정은 지원하지 않음 |
 | `salesmap-get-update-operation` | 접수한 일괄 수정의 진행 상태와 처리 결과 확인 |
 | `salesmap-delete-object` | 딜·리드 한 건 삭제 |
 
