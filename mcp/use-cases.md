@@ -58,6 +58,14 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 할 일 상세를 조회할 때 `salesmap-list-associations`로 선택할 수 있는 관계를 확인하고, `salesmap-batch-read-objects`에서 ‘연결 딜’이나 ‘연결 고객’처럼 원하는 관계를 지정하세요. 조회할 수 있는 연결 레코드 중 객체 종류별 대표 연결은 `isMain: true`로 표시됩니다. 같은 할 일에 대표 딜과 대표 고객이 각각 있을 수 있습니다.
 
+### 할 일의 종일 여부와 반복 규칙 확인
+
+> 이 할 일이 종일 일정인지, 반복된다면 어떤 규칙으로 반복되는지 알려줘.
+
+할 일 검색(`salesmap-search-objects`)과 상세 조회(`salesmap-batch-read-objects`)는 일반 필드를 선택하지 않아도(`fieldList: []`) 각 할 일의 `schedule`을 반환합니다. `schedule.isAllDay`가 `true`이면 종일 일정이며, 날짜는 한국 시간(`Asia/Seoul`) 기준으로 해석합니다. `schedule.recurrenceRule`은 저장된 반복 규칙(RRULE) 문자열이며, 반복하지 않으면 `null`입니다. 반복 규칙을 개별 발생 일정 목록으로 펼쳐서 반환하지는 않습니다.
+
+`salesmap-get-my-overdue-todos`도 `schedule`을 반환합니다. 이 도구는 비반복 할 일만 조회하므로 `schedule.recurrenceRule`은 항상 `null`입니다.
+
 ### 고객·리드 수동 그룹 관리
 
 > VIP 고객 그룹의 구성원을 보여줘. 그다음 홍길동 고객을 이 그룹에 추가해줘.
@@ -268,10 +276,10 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 
 | 도구 | 할 수 있는 일 |
 | --- | --- |
-| `salesmap-search-objects` | 조건에 맞는 딜·할 일·리드·고객·회사·상품·커스텀 객체 검색·정렬. 필드 안내에서 지원되는 연결 레코드·팀 조건도 사용 |
-| `salesmap-batch-read-objects` | 딜·할 일·리드·고객·회사·커스텀 객체의 상세 정보와 선택한 관계의 연결 데이터 조회. 할 일의 대표 연결은 `isMain`으로 표시 |
+| `salesmap-search-objects` | 조건에 맞는 딜·할 일·리드·고객·회사·상품·커스텀 객체 검색·정렬. 필드 안내에서 지원되는 연결 레코드·팀 조건도 사용. 할 일은 종일 여부와 반복 규칙 반환 |
+| `salesmap-batch-read-objects` | 딜·할 일·리드·고객·회사·커스텀 객체의 상세 정보와 선택한 관계의 연결 데이터 조회. 할 일은 종일 여부와 반복 규칙을 반환하며 대표 연결은 `isMain`으로 표시 |
 | `salesmap-aggregate-objects` | 딜·할 일·리드·고객·회사·상품·커스텀 객체의 개수·숫자 합계·그룹별 현황 집계. 상품 금액은 원화 등록 가격이며 매출 집계는 지원하지 않음. 검색과 같은 연결 레코드·팀 필터 적용 |
-| `salesmap-get-my-overdue-todos` | 현재 사용자가 담당한 이전 7일의 미완료·비반복 할 일 조회. 한국 시간 오늘은 제외 |
+| `salesmap-get-my-overdue-todos` | 현재 사용자가 담당한 이전 7일의 미완료·비반복 할 일 조회. 한국 시간 오늘은 제외. 종일 여부를 반환하며 반복 규칙은 `null` |
 | `salesmap-get-stage-durations` | 딜·리드의 단계별 체류시간 조회. 종료된 방문의 누적 시간과 현재 방문에서 경과한 시간을 구분 |
 | `salesmap-list-products` | 상품 목록과 금액·상태·선택한 추가 필드 등 정보 조회 |
 | `salesmap-search-quotes` | 워크스페이스에서 볼 수 있는 견적을 담당자·생성 기간으로 검색. 할인 반영 합계와 조회 가능한 연결 딜·리드 확인 |
