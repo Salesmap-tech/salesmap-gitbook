@@ -137,6 +137,16 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 최근 활동은 짧은 미리보기로 보여줍니다. 자세히 보고 싶은 항목을 말하면 노트·답글, 공유 이메일 본문, 저장된 녹취를 더 읽을 수 있습니다. 개인 메일함과 첨부파일·오디오는 가져오지 않습니다.
 
+`salesmap-list-objects`의 `supportedEngagementTypes`에서 객체별로 조회할 수 있는 활동 유형을 확인하세요. 빈 배열(`[]`)이면 그 객체는 활동 조회를 지원하지 않습니다. 유형이 목록에 있어도 해당 기록이 존재하거나 현재 권한으로 볼 수 있다는 뜻은 아닙니다.
+
+`salesmap-list-engagements`에서 `types`를 생략하면 해당 객체가 지원하는 모든 유형을 조회합니다. 객체가 지원하지 않는 유형을 지정하면 `INVALID_FILTER` 오류가 반환되며, `error.supportedTypes`에서 지원 유형을 확인할 수 있습니다. 조회할 수 있는 기록이 없어서 결과가 비는 것과는 다릅니다.
+
+> 클라우드 전환 프로젝트에 연결된 고객을 찾고, 각 고객의 최근 문서 열람 기록을 보여줘.
+
+문서 열람(`documentView`)은 고객 활동에서만 조회할 수 있습니다. 딜에서 출발한다면 `salesmap-batch-read-objects`로 연결 고객을 찾은 뒤 각 고객의 활동을 조회하세요. 고객 활동은 딜 활동에 자동으로 합쳐지지 않으며, 고객의 열람 기록만으로 해당 딜의 문서를 열었다고 단정할 수 없습니다.
+
+활동 목록을 이어 볼 때는 `nextCursor`를 `cursor`에 넣고 처음 사용한 객체·레코드 지정 방식과 필터·정렬을 그대로 유지하세요. 처음에 이름을 썼다면 다음 페이지에서도 ID로 바꾸지 마세요.
+
 ### 노트에 연결된 레코드 확인
 
 > 최근 미팅 노트와 각 노트에 연결된 고객·딜을 보여줘. 연결 목록이 길면 이어서 보여줘.
@@ -283,7 +293,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | 도구 | 할 수 있는 일 |
 | --- | --- |
 | `salesmap-get-user-details` | 연결한 계정·워크스페이스와 허용 권한 확인 |
-| `salesmap-list-objects` | 사용할 수 있는 딜·고객·회사 등의 종류와 지원 작업 확인 |
+| `salesmap-list-objects` | 사용할 수 있는 딜·고객·회사 등의 종류, 지원 작업과 객체별 지원 활동 유형(`supportedEngagementTypes`) 확인 |
 | `salesmap-list-properties` | 딜·고객 등의 항목, 생성 시 직접 채울 필드(`createObjectRequirement`), 필드별 일괄 수정 모드(`batchUpdate.modes`) 확인. 조회 가능 필드와 검색 조건·정렬·집계 지원 여부를 구분하고, 상품 검색·목록 및 견적·견적 품목의 기본 반환 필드도 확인 |
 | `salesmap-list-associations` | 딜·할 일·리드·고객·회사·커스텀 객체에서 선택할 수 있는 관계와 관계별 일괄 수정 모드(`batchUpdate.modes`) 확인 |
 | `salesmap-get-pipelines` | 파이프라인·단계 목록과 단계별 정체 기준 일수 확인. 딜 단계는 단계 구분, 상태 연동 여부, 사유 작성 설정(`requiresFailureReason`)도 확인 |
@@ -311,7 +321,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | 도구 | 할 수 있는 일 |
 | --- | --- |
 | `salesmap-list-notes` | 작성자·노트 유형·날짜·연결 대상별 노트 조회. 요청 시 노트별 연결 레코드도 조회 |
-| `salesmap-list-engagements` | 딜·고객 등에 기록된 활동과 본문 미리보기 조회 |
+| `salesmap-list-engagements` | 레코드 하나의 활동과 본문 미리보기 조회. 객체별 지원 유형으로 필터링할 수 있으며 문서 열람은 고객에서만 조회 |
 | `salesmap-read-engagement-content` | 노트 본문과 답글, 공유 이메일 본문, 저장된 녹취 조회 |
 | `salesmap-list-changelog` | 딜·고객 등의 항목을 누가 언제 어떤 값으로 바꿨는지 조회 |
 
