@@ -74,6 +74,7 @@
     * [내 정보 조회](api-reference/user.me.md)
     * [팀 목록 조회](api-reference/team.md)
     * [이메일 정보 조회](api-reference/email.md)
+    * [이메일 발송](api-reference/email-send.md)
     * [녹음](api-reference/recording/README.md)
       * [녹음 메타 조회](api-reference/recording/one.md)
       * [녹음 전사문 조회](api-reference/recording/transcript.md)
