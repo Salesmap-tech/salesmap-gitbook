@@ -36,6 +36,14 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 `salesmap-list-properties`에서 고객 필드의 `search.operators`를 확인하세요. `salesmap-search-objects`에서 이 날짜를 검색 조건으로 쓰거나 결과에 표시할 수 있고, `salesmap-aggregate-objects`에서 같은 조건에 맞는 고객 수를 셀 수 있습니다. 날짜 조건은 한국 시간(`Asia/Seoul`)을 기준으로 해석하며, 열람 기록이 없는 고객은 `isNull`로 찾습니다. 이 날짜 자체는 정렬, 합계 또는 그룹 기준으로 사용할 수 없습니다.
 
+### 이름으로 필드 찾기
+
+> 딜에서 이름에 ‘금액’이 들어가는 필드를 찾아줘. 각 필드를 검색 조건으로 쓸 수 있는지도 알려줘.
+
+`salesmap-list-properties`에서 객체를 지정한 다음, 이름의 일부만 알면 `query`로 검색하세요. 전체 이름이나 ID를 알면 `field`에 `{name: "금액"}` 또는 `{id: "필드 ID"}`를 지정해 같은 객체의 필드 하나만 확인할 수 있습니다. 이름을 비교할 때 대소문자와 앞뒤 공백은 무시하지만 이름 안의 띄어쓰기는 구분합니다.
+
+`query`와 `field`는 함께 보낼 수 없으며, 둘 다 생략하면 기존처럼 전체 필드 안내를 반환합니다. `query`와 일치하는 필드가 없으면 `properties`는 빈 배열입니다. `field`와 일치하는 필드가 없으면 `NOT_FOUND_OR_FORBIDDEN`, 같은 이름의 필드가 여러 개면 `AMBIGUOUS_REFERENCE`와 후보가 반환됩니다. 이때 원하는 후보의 ID로 다시 지정하세요. `defaultFieldList`는 객체의 기본 반환 필드 ID 목록이므로 필드 안내를 좁혀도 바뀌지 않습니다.
+
 ### 팀·첨부·시퀀스 등 추가 필드 확인
 
 > 이 딜의 담당 팀, 첨부파일 이름, 최근 등록 시퀀스와 제출 웹폼도 보여줘.
@@ -336,7 +344,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | --- | --- |
 | `salesmap-get-user-details` | 연결한 계정·워크스페이스와 허용 권한 확인 |
 | `salesmap-list-objects` | 사용할 수 있는 딜·고객·회사 등의 종류, 지원 작업과 객체별 지원 활동 유형(`supportedEngagementTypes`) 확인. 리드의 지원 작업에 일괄 딜 전환 표시 |
-| `salesmap-list-properties` | 딜·고객 등의 항목, 생성 시 직접 채울 필드(`createObjectRequirement`), 필드별 일괄 수정 모드(`batchUpdate.modes`) 확인. 조회 가능 필드와 검색 조건·정렬·집계 지원 여부를 구분하고, 그룹 기준으로 쓸 수 있는 필드(`aggregate.groupBy`)와 상품 검색·목록 및 견적·견적 품목의 기본 반환 필드도 확인 |
+| `salesmap-list-properties` | 딜·고객 등의 전체 필드 안내, 이름 부분 검색(`query`), 전체 이름·ID로 필드 하나 지정(`field`). 생성 시 직접 채울 필드(`createObjectRequirement`), 일괄 수정 모드(`batchUpdate.modes`), 조회·검색 조건·정렬·집계 지원 여부(`aggregate.groupBy` 포함), 상품 검색·목록 및 견적·견적 품목의 기본 반환 필드 확인 |
 | `salesmap-list-associations` | 딜·할 일·리드·고객·회사·커스텀 객체에서 선택할 수 있는 관계와 관계별 일괄 수정 모드(`batchUpdate.modes`) 확인 |
 | `salesmap-get-pipelines` | 파이프라인·단계 목록과 단계별 정체 기준 일수 확인. 딜 단계는 단계 구분, 상태 연동 여부, 사유 작성 설정(`requiresFailureReason`)도 확인 |
 | `salesmap-list-users` | 워크스페이스의 사용자와 현재 상태 확인 |
