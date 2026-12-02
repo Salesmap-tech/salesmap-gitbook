@@ -83,6 +83,7 @@
       * [파일 목록 조회](api-reference/file/list.md)
       * [파일 삭제](api-reference/file/delete.md)
   * [SeA (AI SDR)](api-reference/sea/README.md)
+    * [AI SDR 온보딩](api-reference/sea/sdr/onboarding.md)
     * [방문자 목록 조회](api-reference/sea/sdr/lead-list.md)
     * [방문자 상세 조회](api-reference/sea/sdr/lead-detail.md)
     * [대화 목록 조회](api-reference/sea/sdr/conversation-list.md)
