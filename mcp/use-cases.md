@@ -90,9 +90,19 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 > 이 할 일이 종일 일정인지, 반복된다면 어떤 규칙으로 반복되는지 알려줘.
 
-할 일 검색(`salesmap-search-objects`)과 상세 조회(`salesmap-batch-read-objects`)는 일반 필드를 선택하지 않아도(`fieldList: []`) 각 할 일의 `schedule`을 반환합니다. `schedule.isAllDay`가 `true`이면 종일 일정이며, 날짜는 한국 시간(`Asia/Seoul`) 기준으로 해석합니다. `schedule.recurrenceRule`은 저장된 반복 규칙(RRULE) 문자열이며, 반복하지 않으면 `null`입니다. 반복 규칙을 개별 발생 일정 목록으로 펼쳐서 반환하지는 않습니다.
+할 일 검색(`salesmap-search-objects`)과 상세 조회(`salesmap-batch-read-objects`)는 일반 필드를 선택하지 않아도(`fieldList: []`) 각 할 일의 `schedule`을 반환합니다. `schedule.isAllDay`가 `true`이면 종일 일정이며, 날짜는 한국 시간(`Asia/Seoul`) 기준으로 해석합니다. `schedule.recurrenceRule`은 저장된 반복 규칙(RRULE) 문자열이며, 반복하지 않으면 `null`입니다. 기간별 발생 일정은 아래의 `salesmap-list-todo-occurrences`에서 별도로 조회하세요.
 
 `salesmap-get-my-overdue-todos`도 `schedule`을 반환합니다. 이 도구는 비반복 할 일만 조회하므로 `schedule.recurrenceRule`은 항상 `null`입니다.
+
+### 할 일의 기간별 발생 일정 조회
+
+> ‘주간 점검’ 할 일이 11월에 언제 잡혀 있는지 시작·종료 시각을 정리해줘.
+
+`salesmap-list-todo-occurrences`에서 현재 조회할 수 있는 할 일 한 건을 전체 제목(`todo.name`) 또는 ID(`todo.id`)로 지정하세요. 제목이 같은 할 일이 여러 개라면 후보를 확인한 뒤 ID로 지정하세요. `from`과 `until`은 한국 시간(`Asia/Seoul`) 기준 `YYYY-MM-DD` 날짜입니다. 11월 전체를 보려면 `from`에 `2026-11-01`, `until`에 `2026-12-01`을 지정하세요. 시작일 자정은 포함하고 종료일 자정부터는 제외합니다.
+
+조회 기간에 걸치는 일정은 시작 시각순으로 반환됩니다. 기간 전에 시작해 조회 시작 시각에 끝나는 일정도 포함됩니다. 반복 할 일은 저장된 반복 규칙과 원래 일정의 길이로 계산하고, 비반복 할 일은 기간에 걸치면 원래 일정 한 건을 반환합니다. `occurrences`가 비어 있으면 해당 기간에 발생 일정이 없는 것이고, 저장된 반복 규칙을 해석할 수 없으면 `INVALID_VALUE`가 반환됩니다. 시작·종료 시각은 UTC로 반환되므로 종일 일정의 날짜는 한국 시간으로 확인하세요. 발생 일정은 별도 할 일 레코드가 아니며 회차별 ID나 완료 여부는 제공하지 않습니다.
+
+한 페이지에 최대 50건을 반환합니다. `nextCursor`가 있으면 다음 요청의 `cursor`에 넣고, 할 일 지정 방식과 `from`·`until`은 그대로 유지하세요. 이어보는 중 시작·종료 시각, 반복 규칙 또는 종일 여부가 바뀌어 `INVALID_CURSOR`가 반환되면 첫 페이지부터 다시 조회하세요.
 
 ### 고객·리드 수동 그룹 관리
 
@@ -343,7 +353,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | 도구 | 할 수 있는 일 |
 | --- | --- |
 | `salesmap-get-user-details` | 연결한 계정·워크스페이스와 허용 권한 확인 |
-| `salesmap-list-objects` | 사용할 수 있는 딜·고객·회사 등의 종류, 지원 작업과 객체별 지원 활동 유형(`supportedEngagementTypes`) 확인. 리드의 지원 작업에 일괄 딜 전환 표시 |
+| `salesmap-list-objects` | 사용할 수 있는 딜·고객·회사 등의 종류, 지원 작업과 객체별 지원 활동 유형(`supportedEngagementTypes`) 확인. 리드의 지원 작업에 일괄 딜 전환, 할 일의 지원 작업에 기간별 발생 일정 조회 표시 |
 | `salesmap-list-properties` | 딜·고객 등의 전체 필드 안내, 이름 부분 검색(`query`), 전체 이름·ID로 필드 하나 지정(`field`). 생성 시 직접 채울 필드(`createObjectRequirement`), 일괄 수정 모드(`batchUpdate.modes`), 조회·검색 조건·정렬·집계 지원 여부(`aggregate.groupBy` 포함), 상품 검색·목록 및 견적·견적 품목의 기본 반환 필드 확인 |
 | `salesmap-list-associations` | 딜·할 일·리드·고객·회사·커스텀 객체에서 선택할 수 있는 관계와 관계별 일괄 수정 모드(`batchUpdate.modes`) 확인 |
 | `salesmap-get-pipelines` | 파이프라인·단계 목록과 단계별 정체 기준 일수 확인. 딜 단계는 단계 구분, 상태 연동 여부, 사유 작성 설정(`requiresFailureReason`)도 확인 |
@@ -358,6 +368,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-batch-read-objects` | 딜·할 일·리드·고객·회사·커스텀 객체의 상세 정보와 선택한 관계의 연결 데이터 조회. 적용된 관계 정보(`appliedAssociationList`)에도 일괄 수정 모드가 포함됨. 할 일은 종일 여부와 반복 규칙을 반환하며 대표 연결은 `isMain`으로 표시 |
 | `salesmap-aggregate-objects` | 딜·할 일·리드·고객·회사·상품·커스텀 객체의 개수·숫자 합계·그룹별 현황 집계. 지원하는 텍스트 필드는 저장된 값 그대로 그룹화. 검색과 같은 연결 레코드·팀 필터 적용. 딜 후속 관리 통계와 고객의 최근 이메일 오픈일은 각 객체의 건수를 셀 때 필터로 사용 가능. 상품 금액은 원화 등록 가격이며 매출 집계는 지원하지 않음 |
 | `salesmap-get-my-overdue-todos` | 현재 사용자가 담당한 이전 7일의 미완료·비반복 할 일 조회. 한국 시간 오늘은 제외. 종일 여부를 반환하며 반복 규칙은 `null` |
+| `salesmap-list-todo-occurrences` | 할 일 한 건의 기간별 발생 일정 조회. 조회 기간에 걸치는 반복·비반복 일정의 시작·종료 시각 반환 |
 | `salesmap-get-stage-durations` | 딜·리드의 단계별 체류시간 조회. 종료된 방문의 누적 시간과 현재 방문에서 경과한 시간을 구분 |
 | `salesmap-list-products` | 상품 목록과 금액·상태·선택한 추가 필드 등 정보 조회 |
 | `salesmap-search-quotes` | 워크스페이스에서 볼 수 있는 견적을 담당자·생성 기간으로 검색. 할인 반영 합계와 조회 가능한 연결 딜·리드 확인 |
