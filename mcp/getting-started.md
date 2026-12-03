@@ -10,25 +10,50 @@ description: ChatGPT(Codex) 앱과 Codex CLI, Claude 앱과 Claude Code CLI에 �
 
 {% tabs %}
 {% tab title="Codex CLI · ChatGPT(Codex) 앱" %}
+**추가 방법 선택:** [링크로 추가하기](#codex-add-by-link) · [앱에서 검색하기](#codex-app-search)
+
+#### 링크로 추가하기 <a href="#codex-add-by-link" id="codex-add-by-link"></a>
+
 [Salesmap 플러그인 바로가기](https://chatgpt.com/plugins/plugin_asdk_app_6afc2ae1327481918532999cd5c15fc1)를 엽니다. 로그인이 필요하면 연결에 사용할 ChatGPT 계정으로 로그인하세요.
 
 **플러그인 설치**를 누릅니다.
 
 <figure><img src="../.gitbook/assets/mcp-codex-directory-install.png" alt="Salesmap 공개 플러그인 페이지에서 플러그인 설치 버튼을 빨간 테두리로 표시. 다른 플러그인 목록은 제외"></figure>
 
+#### 앱에서 검색하기 <a href="#codex-app-search" id="codex-app-search"></a>
+
+앱 왼쪽의 **플러그인** 아이콘을 누르고 **공개** 탭을 선택합니다. 오른쪽 위 **플러그인 검색**에 `salesmap`을 입력하세요.
+
+<figure><img src="../.gitbook/assets/mcp-codex-app-open-search.png" alt="앱의 플러그인 화면에서 1 플러그인 아이콘, 2 공개 탭, 3 검색창을 빨간 테두리로 표시. 설치된 다른 플러그인 목록은 가림 처리"></figure>
+
+검색 결과에서 게시자가 **주식회사 세일즈맵**인 **Salesmap**을 확인하고, 오른쪽 **＋**를 누릅니다.
+
+<figure><img src="../.gitbook/assets/mcp-codex-app-search-add.png" alt="salesmap 검색 결과에서 1 검색어, 2 Salesmap 오른쪽 추가 버튼을 빨간 테두리로 표시"></figure>
+
 세일즈맵 화면이 열리면 아래 **2. 세일즈맵에 로그인하기**로 이어서 진행하세요.
 
 같은 ChatGPT 계정으로 로그인한 Codex CLI에서도 사용할 수 있습니다.
-
 {% endtab %}
 {% tab title="Claude 앱 · Claude Code CLI" %}
+**추가 방법 선택:** [링크로 추가하기](#claude-add-by-link) · [앱에서 검색하기](#claude-app-search)
+
+#### 링크로 추가하기 <a href="#claude-add-by-link" id="claude-add-by-link"></a>
+
 [Salesmap 커넥터 바로가기](https://claude.ai/directory/salesmap)를 엽니다. Claude 로그인이 필요하면 연결에 사용할 Claude 계정으로 로그인하세요.
 
 **Claude에 연결**을 누릅니다.
 
 <figure><img src="../.gitbook/assets/mcp-claude-directory-connect.png" alt="Salesmap 공개 커넥터 화면에서 Claude에 연결 버튼을 빨간 테두리로 표시"></figure>
 
-세일즈맵 화면이 열리면 아래 **2. 세일즈맵에 로그인하기**로 이어서 진행하세요.
+#### 앱에서 검색하기 <a href="#claude-app-search" id="claude-app-search"></a>
+
+Claude 앱 왼쪽의 **플러그인**을 누르고 검색창에 `salesmap`을 입력합니다.
+
+**추가할 수 있는 항목**에서 제작자가 **주식회사 세일즈맵**인 **Salesmap** 커넥터를 선택하세요.
+
+<figure><img src="../.gitbook/assets/mcp-claude-app-search.png" alt="Claude 앱에서 1 플러그인 메뉴, 2 salesmap 검색창, 3 추가할 수 있는 항목의 Salesmap 커넥터를 빨간 테두리로 표시. 개인 스킬과 대화 목록은 가림 처리"></figure>
+
+세일즈맵 로그인 화면이 열리면 아래 **2. 세일즈맵에 로그인하기**로 이어서 진행하세요.
 
 같은 Claude 계정으로 로그인한 Claude Code CLI에서도 사용할 수 있습니다. `/mcp`를 입력해 Salesmap 연결을 확인하세요.
 {% endtab %}
@@ -67,9 +92,11 @@ description: ChatGPT(Codex) 앱과 Codex CLI, Claude 앱과 Claude Code CLI에 �
 
 {% tabs %}
 {% tab title="Codex CLI · ChatGPT(Codex) 앱" %}
-연결을 마치면 인증 창이 닫히고 플러그인 페이지에 **채팅에서 사용해 보기**가 표시됩니다. 이 버튼을 누르면 Salesmap이 선택된 대화 입력 화면이 열립니다. 미리 입력된 예시 질문을 아래 요청으로 바꿔 보내세요.
+링크로 추가했다면 플러그인 페이지의 **채팅에서 사용해 보기**를 누릅니다. Salesmap이 선택된 대화 입력 화면에서 미리 입력된 예시 질문을 아래 요청으로 바꿔 보내세요.
 
 <figure><img src="../.gitbook/assets/mcp-codex-directory-installed.png" alt="Salesmap 설치 후 공개 플러그인 페이지에서 채팅에서 사용해 보기 버튼을 빨간 테두리로 표시. 다른 플러그인 목록은 제외"></figure>
+
+앱에서 추가했다면 앱의 대화 입력창에 아래 요청을 입력합니다.
 
 Codex CLI에서는 같은 ChatGPT 계정으로 로그인한 뒤 `/mcp verbose`를 입력해 `salesmap` 도구가 표시되는지 확인합니다. 확인을 마치면 아래 요청을 입력하세요.
 {% endtab %}
