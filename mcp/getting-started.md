@@ -63,30 +63,18 @@ description: ChatGPT(Codex) 앱과 Codex CLI, Claude 앱과 Claude Code CLI에 �
 
 연결하는 앱에 따라 화면 상단에 표시되는 이름이 달라집니다.
 
-### 3. 앱으로 돌아가기
+### 3. 연결 확인하기
 
 {% tabs %}
 {% tab title="Codex CLI · ChatGPT(Codex) 앱" %}
-연결을 마치면 인증 창이 닫히고 플러그인 페이지에 **채팅에서 사용해 보기**가 표시됩니다. 이 버튼을 눌러 대화를 시작하세요.
+연결을 마치면 인증 창이 닫히고 플러그인 페이지에 **채팅에서 사용해 보기**가 표시됩니다. 이 버튼을 누르면 Salesmap이 선택된 대화 입력 화면이 열립니다. 미리 입력된 예시 질문을 아래 요청으로 바꿔 보내세요.
 
 <figure><img src="../.gitbook/assets/mcp-codex-directory-installed.png" alt="Salesmap 설치 후 공개 플러그인 페이지에서 채팅에서 사용해 보기 버튼을 빨간 테두리로 표시. 다른 플러그인 목록은 제외"></figure>
-
-{% endtab %}
-{% tab title="Claude 앱 · Claude Code CLI" %}
-연결을 마치면 사용하던 Claude 앱이나 Claude Code CLI로 돌아갑니다.
-{% endtab %}
-{% endtabs %}
-
-### 4. 연결 확인하기
-
-{% tabs %}
-{% tab title="Codex CLI · ChatGPT(Codex) 앱" %}
-ChatGPT(Codex) 앱에서는 대화 입력창에 아래 요청을 입력합니다.
 
 Codex CLI에서는 같은 ChatGPT 계정으로 로그인한 뒤 `/mcp verbose`를 입력해 `salesmap` 도구가 표시되는지 확인합니다. 확인을 마치면 아래 요청을 입력하세요.
 {% endtab %}
 {% tab title="Claude 앱 · Claude Code CLI" %}
-Claude 앱이나 Claude Code CLI에 아래 요청을 입력합니다.
+연결을 마치면 사용하던 Claude 앱이나 Claude Code CLI로 돌아가 아래 요청을 입력합니다.
 {% endtab %}
 {% endtabs %}
 
