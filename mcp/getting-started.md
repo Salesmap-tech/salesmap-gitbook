@@ -10,7 +10,7 @@ description: ChatGPT(Codex) 앱과 Codex CLI, Claude 앱과 Claude Code CLI에 �
 
 {% tabs %}
 {% tab title="Codex CLI · ChatGPT(Codex) 앱" %}
-아래 두 방법 중 하나로 세일즈맵을 추가하세요.
+세일즈맵은 아래 링크로 설치하거나, 앱에서 `salesmap`을 검색해 추가할 수 있습니다. 편한 방법을 선택하세요.
 
 #### 링크로 추가하기
 
