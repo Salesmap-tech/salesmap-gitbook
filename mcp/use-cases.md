@@ -293,6 +293,21 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 품목은 검색 결과에 포함되지 않습니다. 반환된 딜 또는 리드 ID로 `salesmap-get-quotes`를 호출한 뒤 같은 견적 ID를 찾으세요. 조회할 수 있는 연결 딜·리드가 없으면 이 방법으로는 품목을 조회할 수 없습니다.
 
+### 시퀀스에 레코드 등록하고 상태 관리
+
+> ‘신규 고객 안내’ 시퀀스에 고객 ‘김민수’를 등록해줘. 이름이 같은 고객이 여럿이면 먼저 후보를 보여줘.
+>
+> 그 시퀀스에서 김민수의 등록 상태를 확인하고, 진행 중인 등록 한 건을 중단해줘.
+
+- **등록:** `salesmap-create-sequence-enroll`에 시퀀스와 등록할 레코드를 각각 전체 이름 또는 ID로 지정합니다. 한 요청에는 고객·딜·리드 중 한 종류만 넣을 수 있습니다. 동명이면 후보 ID로 다시 지정하세요. 한 요청에 최대 100건이며, 시작 단계(`startStep`, 기본값 1)와 시간대를 포함한 시작 시각(`startDate`)을 지정할 수 있습니다. 없는 레코드나 조회할 수 없는 레코드가 섞이면 전체 요청이 거절됩니다. 중복 등록이나 필요한 연락처 정보 누락 등으로 제외된 대상은 `excluded`에서 확인하세요. `acceptedCount`는 비동기 **접수 건수**로, 등록 완료나 발송 성공을 뜻하지 않습니다. 첫 단계가 즉시 실행되면 메시지가 발송될 수 있습니다.
+- **조회:** `salesmap-list-sequence-enroll`은 고객·딜·리드 한 건의 등록 목록, `salesmap-list-enrollments-by-sequence`는 시퀀스 한 개의 등록 목록을 보여줍니다. 첫 번째 도구의 `enrollments[].sequence.id` 또는 두 번째 도구의 `sequence.id`는 **시퀀스 ID**이고, 두 목록의 `enrollments[].id`는 **등록 ID**입니다. 등록별 발송 이력은 등록 ID로 조회하며, 발송 기록은 배달 성공을 뜻하지 않습니다.
+- **상태 변경:** `salesmap-update-sequence-enroll`은 같은 시퀀스의 등록 ID를 최대 100건 받습니다. 수동 중단은 진행 중인 등록, 재개는 수동 중단 또는 오류로 멈춘 등록에 적용됩니다. 재개 시 `startDate`는 오류로 멈춘 등록에만 지정할 수 있습니다. 수동 완료는 진행 중이거나 중단된 등록에 적용됩니다. 미팅 성사 완료는 ‘미팅 성사 시 중단’ 설정이 꺼져 있으면 진행 중인 등록의 상세 상태만 바꾸고 완료하지 않습니다. `updatedCount`와 `excluded`로 처리 결과를 확인하세요. 재개하면 남은 메시지가 발송될 수 있고, 완료하면 연결된 워크플로가 실행될 수 있습니다.
+- **해제:** `salesmap-delete-sequence-enroll`은 같은 시퀀스의 등록을 최대 100건 해제합니다. 해제는 되돌릴 수 없고, 원본 레코드나 이미 발송한 메시지는 삭제하지 않습니다. 대기 중인 단계는 취소될 수 있지만 이미 시작한 단계는 끝날 수 있습니다.
+
+등록·상태 변경·해제에는 MCP 연결의 ‘조회 및 변경’ 동의, 시퀀스 조회·수정 권한과 대상 레코드 조회 권한이 필요합니다. 상태 변경·해제 요청에 다른 시퀀스의 등록이나 접근할 수 없는 등록이 섞이면 전체 요청이 거절됩니다. 결과가 `OUTCOME_UNKNOWN`이면 등록 목록에서 같은 대상을 다시 조회하고, 쓰기 요청을 자동으로 반복하지 마세요.
+
+기존 호출을 직접 사용하는 경우 `salesmap-list-sequence-enrollments`는 `salesmap-list-sequence-enroll`로, `salesmap-batch-delete-sequence-enrollments`는 `salesmap-delete-sequence-enroll`로 바꾸세요.
+
 ### 이메일·문자 템플릿 관리
 
 > ‘미팅 후속 안내’ 이메일 템플릿을 찾아 제목과 본문을 보여줘. 같은 이름이 여러 개면 ID를 알려줘.
@@ -353,7 +368,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | 도구 | 할 수 있는 일 |
 | --- | --- |
 | `salesmap-get-user-details` | 연결한 계정·워크스페이스와 허용 권한 확인 |
-| `salesmap-list-objects` | 사용할 수 있는 딜·고객·회사 등의 종류, 지원 작업과 객체별 지원 활동 유형(`supportedEngagementTypes`) 확인. 리드의 지원 작업에 일괄 딜 전환, 할 일의 지원 작업에 기간별 발생 일정 조회 표시 |
+| `salesmap-list-objects` | 사용할 수 있는 딜·고객·회사 등의 종류, 지원 작업과 객체별 지원 활동 유형(`supportedEngagementTypes`) 확인. 리드의 일괄 딜 전환, 할 일의 기간별 발생 일정 조회, 고객·딜·리드의 레코드별 시퀀스 등록 조회·등록 작업 표시 |
 | `salesmap-list-properties` | 딜·고객 등의 전체 필드 안내, 이름 부분 검색(`query`), 전체 이름·ID로 필드 하나 지정(`field`). 생성 시 직접 채울 필드(`createObjectRequirement`), 일괄 수정 모드(`batchUpdate.modes`), 조회·검색 조건·정렬·집계 지원 여부(`aggregate.groupBy` 포함), 상품 검색·목록 및 견적·견적 품목의 기본 반환 필드 확인 |
 | `salesmap-list-associations` | 딜·할 일·리드·고객·회사·커스텀 객체에서 선택할 수 있는 관계와 관계별 일괄 수정 모드(`batchUpdate.modes`) 확인 |
 | `salesmap-get-pipelines` | 파이프라인·단계 목록과 단계별 정체 기준 일수 확인. 딜 단계는 단계 구분, 상태 연동 여부, 사유 작성 설정(`requiresFailureReason`)도 확인 |
@@ -374,6 +389,9 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-search-quotes` | 워크스페이스에서 볼 수 있는 견적을 담당자·생성 기간으로 검색. 할인 반영 합계와 조회 가능한 연결 딜·리드 확인 |
 | `salesmap-get-quotes` | 딜·리드에 연결된 견적과 구성 상품 조회. 견적 본체·견적 품목의 추가 필드를 구분해 선택 |
 | `salesmap-list-sequences` | 시퀀스의 이름·설명·상태·담당자 등 조회. 대상 등록·자동화 실행은 하지 않음 |
+| `salesmap-list-sequence-enroll` | 고객·딜·리드 한 건이 등록된 시퀀스와 등록 상태 조회 |
+| `salesmap-list-enrollments-by-sequence` | 시퀀스 한 개에 등록된 고객·딜·리드와 등록 상태 조회 |
+| `salesmap-list-sequence-enrollment-timeline` | 등록 ID로 현재 등록 상태와 볼 수 있는 발송·반응 이력 조회 |
 | `salesmap-list-webforms` | 웹폼 목록과 기본 정보 조회 |
 | `salesmap-list-senders` | 이메일·문자·알림톡의 발신 목록과 상태를 유형별로 조회. 발송은 하지 않음 |
 
@@ -402,6 +420,9 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-batch-update-objects` | 딜·리드·고객·회사·상품·커스텀 객체에 동일한 필드 변경을 일괄 접수. 대상 필드·관계가 지원하는 모드로 교체하거나 복수 값을 추가. 할 일·노트·견적 수정은 지원하지 않음 |
 | `salesmap-get-update-operation` | 접수한 일괄 수정의 진행 상태와 처리 결과 확인 |
 | `salesmap-delete-object` | 딜·리드 한 건 삭제 |
+| `salesmap-create-sequence-enroll` | 같은 종류의 고객·딜·리드를 지정한 시퀀스에 등록하도록 접수 |
+| `salesmap-update-sequence-enroll` | 같은 시퀀스의 등록을 수동 중단·재개·완료 또는 미팅 성사 처리 |
+| `salesmap-delete-sequence-enroll` | 같은 시퀀스의 등록을 일괄 해제. 원본 레코드는 유지 |
 
 #### 고객·리드 수동 그룹
 
