@@ -118,13 +118,16 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 > VIP 고객 그룹의 구성원을 보여줘. 그다음 홍길동 고객을 이 그룹에 추가해줘.
 >
-> VIP 고객 그룹의 이름을 ‘주요 고객’으로 바꿔줘.
+> VIP 고객 그룹의 이름을 ‘주요 고객’으로 바꾸고 담당자를 나로 지정해줘. 구성원은 그대로 둬.
 
-고객·리드의 수동 그룹만 지원하며, 조건 그룹은 조회하거나 변경할 수 없습니다. 그룹 이름이 같으면 원하는 그룹의 ID를 선택하세요. 그룹 생성·이름 변경·삭제와 구성원 추가·제거에는 ‘조회 및 변경’ 동의와 해당 객체의 수정 권한이 필요합니다.
+고객·리드의 수동 그룹만 지원하며, 조건 그룹은 조회하거나 변경할 수 없습니다. 그룹 이름이 같으면 원하는 그룹의 ID를 선택하세요. 그룹 생성·수정·삭제와 구성원 추가·제거에는 ‘조회 및 변경’ 동의와 해당 객체의 수정 권한이 필요합니다.
 
-그룹을 ID로 지정할 때는 `salesmap-list-object-groups`가 반환한 **그룹 UUID**를 사용하세요. 구성원 조회·추가·제거 또는 그룹 이름 변경·삭제에 UUID 형식이 아닌 그룹 ID를 지정하면 그룹을 찾을 수 없다는 오류(`NOT_FOUND_OR_FORBIDDEN`)가 반환됩니다. 그룹 전체 이름으로도 지정할 수 있습니다.
+그룹을 ID로 지정할 때는 `salesmap-list-object-groups`가 반환한 **그룹 UUID**를 사용하세요. 구성원 조회·추가·제거 또는 그룹 수정·삭제에 UUID 형식이 아닌 그룹 ID를 지정하면 그룹을 찾을 수 없다는 오류(`NOT_FOUND_OR_FORBIDDEN`)가 반환됩니다. 그룹 전체 이름으로도 지정할 수 있습니다.
 
-`salesmap-update-object-group`은 수동 그룹 한 개의 이름만 바꿉니다. 담당자와 구성원은 그대로 유지되며, 새 이름을 이미 쓰는 그룹이 있어도 변경할 수 있습니다. 결과에는 변경된 그룹의 ID·이름·링크와 변경 전 이름(`previousName`, 저장된 이름이 없으면 `null`)이 포함됩니다. 변경 결과를 확인할 수 없다는 오류(`OUTCOME_UNKNOWN`)가 나오면 기존 이름 대신 같은 그룹 UUID와 새 이름으로 다시 요청할 수 있습니다.
+`salesmap-update-object-group`은 수동 그룹 한 개의 이름(`name`), 담당자(`owner`), 구성원 전체(`replaceRecordIds`) 중 하나 이상을 바꿉니다. 생략한 항목은 그대로 유지합니다. 이미 다른 그룹이 쓰는 이름으로도 변경할 수 있습니다. 담당자는 `me`(나), 지정 가능한 사용자의 전체 이름 또는 사용자 ID로 지정하세요.
+
+- **구성원 교체:** 남길 구성원과 새로 넣을 구성원의 레코드 ID를 최대 100개 지정합니다. 지정한 레코드는 수정할 수 있어야 합니다. 목록에 없는 기존 구성원은 모두 빠지며, 빈 배열(`[]`)은 그룹을 비웁니다. 일부만 추가하거나 빼려면 `salesmap-add-to-object-group` 또는 `salesmap-remove-from-object-group`을 사용하세요. 100개가 넘는 목록으로 교체할 때는 첫 묶음만 교체하고 나머지는 추가하세요. 교체를 반복하면 앞서 넣은 구성원이 빠집니다.
+- **결과 확인:** 그룹의 ID·이름·링크와 변경 전 이름(`previousName`, 저장된 이름이 없으면 `null`)을 반환합니다. `addedCount`와 `removedCount`는 실제 추가·제거된 구성원 수이며, 교체를 요청하지 않으면 둘 다 `null`입니다. `OUTCOME_UNKNOWN`이면 그룹 UUID로 현재 상태를 다시 조회하세요. 이름은 그룹 목록에 바뀌어 보여도 레코드의 그룹 이름 값에 아직 반영되지 않았을 수 있습니다. 재요청할 때는 기존 이름 대신 같은 그룹 UUID와 같은 변경 내용을 사용하세요.
 
 구성원을 빼도 원래 레코드는 삭제되지 않습니다. 그룹 자체를 삭제하면 레코드는 남지만 구성원 관계와 이 그룹을 값으로 사용한 필터 조건이 제거됩니다. 그룹 삭제는 되돌릴 수 없습니다.
 
@@ -340,17 +343,26 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 - **수정 결과 확인:** 결과를 확인할 수 없으면 자동으로 다시 요청하지 말고 `salesmap-list-templates`에 대상 `ids`와 조회할 수 있는 변경 항목(`fields`)을 지정해 현재 값을 확인하세요. 첨부파일이나 MMS 이미지의 변경 여부는 세일즈맵 화면에서 확인하세요.
 - **삭제:** 삭제하려는 템플릿 한 건을 ID로 지정해 명시적으로 요청하세요. 삭제는 되돌릴 수 없으며 시퀀스에서 사용 중인 템플릿은 삭제할 수 없습니다. 문자 템플릿을 삭제하면 해당 템플릿을 사용하던 워크플로 액션은 오류 상태가 됩니다. 결과가 불명확하면 `salesmap-list-templates`로 현재 상태를 확인한 뒤 다시 요청할지 결정하세요.
 
-### 시퀀스 등록 조회와 해제
+### 시퀀스 등록·조회·상태 변경·해제
 
-> ‘미팅 후속 안내’ 시퀀스에 등록된 대상을 상태별로 보여줘. 김민수 고객의 등록 ID도 알려줘.
+> ‘미팅 후속 안내’ 시퀀스에 고객 ‘김민수’를 등록해줘. 이름이 같은 고객이 여럿이면 먼저 후보를 보여줘.
 >
-> 확인한 등록만 해제해줘. 고객 레코드는 삭제하지 마.
+> ‘VIP 고객’ 수동 그룹에서 등록 대상이 몇 명인지 먼저 알려줘. 내가 확인하면 ‘미팅 후속 안내’ 시퀀스에 등록해줘.
+>
+> 그 시퀀스에서 김민수의 등록 상태를 확인하고, 진행 중인 등록 한 건을 중단해줘.
 
-시퀀스 전체 이름이나 ID로 등록 대상 목록을 조회하세요. 고객 참조는 `enrollments[].people`로 반환됩니다(기존 `customer`를 대체). 반대로 고객·딜·리드 한 건이 어느 시퀀스에 등록되어 있는지 보려면 `salesmap-list-sequence-enrollments`를, 특정 등록의 발송 이력을 보려면 등록 ID로 `salesmap-list-sequence-enrollment-timeline`을 사용하세요.
+- **등록:** `salesmap-create-sequence-enroll`에 시퀀스의 전체 이름 또는 ID와 객체 한 종류(고객·딜·리드)를 지정합니다. 대상은 레코드 목록(`records`), 고객·리드의 수동 그룹(`group`), 또는 `salesmap-search-objects`와 같은 검색 조건(`filter`) 중 하나로 지정하세요.
+  - `records`에는 전체 이름 또는 ID로 최대 100건을 지정합니다. 동명이면 후보 ID를 사용하세요. 없는 레코드나 조회할 수 없는 레코드가 섞이면 전체 요청이 거절됩니다.
+  - `group`·`filter`는 조회할 수 있는 레코드만 대상으로 하며 최대 25,000건을 지원합니다. `expectedCount` 없이 먼저 조회하면 `targetCount`를 반환하고 등록하지 않습니다(`acceptedCount: null`). 이때 시퀀스가 활성 상태인지, 단계에 오류가 없는지는 확인하지 않습니다. 사용자가 건수를 확인하면 같은 입력에 그 수를 `expectedCount`로 넣어 다시 요청하세요. 대상이 없거나 건수가 달라지면 접수되지 않습니다. 건수 확인은 같은 레코드가 유지된다는 보장이 아닙니다. `filter`의 상대 날짜는 각 요청 시각의 한국 날짜를 기준으로 해석합니다.
+  - 시작 단계(`startStep`, 기본값 1)와 시간대를 포함한 시작 시각(`startDate`)을 지정할 수 있습니다. `targetCount`는 제외될 레코드도 포함합니다. 중복 등록이나 연락처 누락 등으로 제외된 전체 수는 `excludedCount`, 사유는 `excluded`에서 최대 100건까지 확인할 수 있습니다. 숫자로 반환된 `acceptedCount`는 비동기 **접수 건수**로, 등록 완료나 발송 성공을 뜻하지 않습니다. 첫 단계가 즉시 실행되면 메시지가 발송될 수 있습니다.
+- **조회:** 김민수 고객처럼 **레코드 한 건**을 기준으로 보려면 `salesmap-list-sequence-enroll`에 객체(`object`)와 레코드(`record`)를 지정합니다. ‘미팅 후속 안내’처럼 **시퀀스 한 개**를 기준으로 보려면 `salesmap-list-enrollments-by-sequence`에 시퀀스(`sequence`)의 전체 이름이나 ID를 지정합니다. 시퀀스별 목록의 고객 참조는 `enrollments[].people`로 반환됩니다(기존 `customer`를 대체). 레코드별 목록의 `enrollments[].sequence.id` 또는 시퀀스별 목록의 `sequence.id`는 **시퀀스 ID**이고, 두 목록의 `enrollments[].id`는 **등록 ID**입니다. 등록별 발송 이력은 `salesmap-list-sequence-enrollment-timeline`에 등록 ID를 지정해 조회합니다. 발송 기록은 배달 성공을 뜻하지 않습니다.
+  - 시퀀스별 목록은 `conditionList`로 상태·상세 상태·등록 날짜, 연결된 고객·딜·리드의 레코드 ID나 필드로 좁힐 수 있습니다. 연결 레코드의 필드로 조회할 때는 `association`에 `고객`, `딜`, `리드` 중 하나를 지정합니다. 안쪽 배열은 모두 충족(AND), 바깥 배열은 하나 이상 충족(OR)입니다. 이어볼 때는 처음과 같은 시퀀스 지정 방식과 조건을 유지하고 `nextCursor`를 `cursor`에 넣으세요.
+- **상태 변경:** `salesmap-update-sequence-enroll`은 같은 시퀀스의 등록 ID를 최대 100건 받습니다. 수동 중단은 진행 중인 등록, 재개는 수동 중단 또는 오류로 멈춘 등록에 적용됩니다. 재개 시 `startDate`는 오류로 멈춘 등록에만 지정할 수 있습니다. 수동 완료는 진행 중이거나 중단된 등록에 적용됩니다. 미팅 성사 완료는 ‘미팅 성사 시 중단’ 설정이 꺼져 있으면 진행 중인 등록의 상세 상태만 바꾸고 완료하지 않습니다. `updatedCount`와 `excluded`로 처리 결과를 확인하세요. 재개하면 남은 메시지가 발송될 수 있고, 완료하면 연결된 워크플로가 실행될 수 있습니다.
+- **해제:** `salesmap-delete-sequence-enroll`에 `sequenceId`와 같은 시퀀스의 등록 ID 배열 `enrollmentIds`를 전달합니다. 한 건도 배열로 지정하며 최대 100건을 해제할 수 있습니다. `disenrolledCount`는 해제된 등록 수입니다. 해제는 되돌릴 수 없으며, 원본 레코드나 이미 발송한 메시지는 삭제하지 않습니다. 대기 중인 단계는 취소될 수 있지만 이미 시작한 단계는 끝날 수 있습니다.
 
-해제 도구 이름은 `salesmap-batch-disenroll-sequence`에서 `salesmap-batch-delete-sequence-enrollments`로 바뀌었습니다. `sequenceId`와 같은 시퀀스에 속한 등록 ID 배열 `enrollmentIds`를 전달하세요. 한 건도 배열로 지정하며, 한 요청에 최대 100건을 해제할 수 있습니다. 연결의 쓰기 동의, 시퀀스 조회·수정 권한, 연결된 레코드의 조회 권한이 필요합니다. 접근할 수 없거나 다른 시퀀스에 속한 등록이 포함되면 해제를 시작하지 않습니다.
+등록·상태 변경·해제에는 MCP 연결의 ‘조회 및 변경’ 동의, 시퀀스 조회·수정 권한과 대상 레코드 조회 권한이 필요합니다. 상태 변경·해제 요청에 다른 시퀀스의 등록이나 접근할 수 없는 등록이 섞이면 전체 요청이 거절됩니다. 결과가 `OUTCOME_UNKNOWN`이면 등록 목록에서 같은 대상이나 등록 ID를 다시 조회하고, 쓰기 요청을 자동으로 반복하지 마세요.
 
-해제는 되돌릴 수 없습니다. 대기 중인 단계는 취소될 수 있지만 이미 시작한 단계는 끝날 수 있으며, 기존 레코드나 이미 발송한 메시지는 삭제되지 않습니다. 응답의 `disenrolledCount`는 해제된 등록 수입니다. `OUTCOME_UNKNOWN`이면 같은 등록 ID가 목록에 남아 있는지 먼저 확인하고 자동으로 재시도하지 마세요.
+기존 호출을 직접 사용하는 경우 `salesmap-list-sequence-enrollments`는 `salesmap-list-sequence-enroll`로 바꾸세요. 기존 해제 도구(`salesmap-batch-delete-sequence-enrollments`, 더 이전의 `salesmap-batch-disenroll-sequence`)는 `salesmap-delete-sequence-enroll`로 바꾸세요.
 
 ### 시퀀스 만들기·수정·삭제
 
@@ -408,7 +420,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | 도구 | 할 수 있는 일 |
 | --- | --- |
 | `salesmap-get-user-details` | 연결한 계정·워크스페이스와 허용 권한 확인 |
-| `salesmap-list-objects` | 사용할 수 있는 딜·고객·회사 등의 종류, 지원 작업과 객체별 지원 활동 유형(`supportedEngagementTypes`) 확인. 리드의 지원 작업에 일괄 딜 전환, 할 일의 지원 작업에 기간별 발생 일정 조회 표시 |
+| `salesmap-list-objects` | 사용할 수 있는 객체 종류, 객체별 지원 도구(`supportedTools`)와 활동 유형(`supportedEngagementTypes`) 확인. 예: 리드 일괄 전환, 할 일 발생 일정 조회, 고객·딜·리드의 시퀀스 등록 조회·접수 도구. 등록 내역을 조회하거나 등록을 실행하지는 않음 |
 | `salesmap-list-properties` | 딜·고객 등의 전체 필드 안내, 이름 부분 검색(`query`), 전체 이름·ID로 필드 하나 지정(`field`). 생성 시 직접 채울 필드(`createObjectRequirement`), 일괄 수정 모드(`batchUpdate.modes`), 조회·검색 조건·정렬·집계 지원 여부(`aggregate.groupBy` 포함), 상품 검색·목록 및 견적·견적 품목의 기본 반환 필드 확인 |
 | `salesmap-list-associations` | 딜·할 일·리드·고객·회사·커스텀 객체에서 선택할 수 있는 관계와 관계별 일괄 수정 모드(`batchUpdate.modes`) 확인 |
 | `salesmap-get-pipelines` | 파이프라인·단계 목록과 단계별 정체 기준 일수 확인. 딜 단계는 단계 구분, 상태 연동 여부, 사유 작성 설정(`requiresFailureReason`)도 확인 |
@@ -429,7 +441,9 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-search-quotes` | 워크스페이스에서 볼 수 있는 견적을 담당자·생성 기간으로 검색. 할인 반영 합계와 조회 가능한 연결 딜·리드 확인 |
 | `salesmap-get-quotes` | 딜·리드에 연결된 견적과 구성 상품 조회. 견적 본체·견적 품목의 추가 필드를 구분해 선택하고 각각의 필드 선택 오류 확인 가능 |
 | `salesmap-list-sequences` | 시퀀스의 이름·설명·상태·담당자 등 조회. 대상 등록·자동화 실행은 하지 않음 |
-| `salesmap-list-enrollments-by-sequence` | 시퀀스 한 개에 등록된 고객·딜·리드와 등록 상태 조회. 고객 참조는 `people`로 반환 |
+| `salesmap-list-sequence-enroll` | 레코드 기준: 고객·딜·리드 중 한 건을 지정해 시퀀스 등록 내역과 상태 조회 |
+| `salesmap-list-enrollments-by-sequence` | 시퀀스 기준: 등록된 고객·딜·리드와 등록 상태 조회. 상태·등록 날짜·연결 레코드 등으로 필터링 가능. 고객 참조는 `people`로 반환 |
+| `salesmap-list-sequence-enrollment-timeline` | 등록 ID로 현재 등록 상태와 볼 수 있는 발송·반응 이력 조회 |
 | `salesmap-list-webforms` | 웹폼 목록과 기본 정보 조회 |
 | `salesmap-list-senders` | 이메일·문자·알림톡의 발신 목록과 상태를 유형별로 조회. 발송은 하지 않음 |
 
@@ -458,7 +472,9 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-batch-update-objects` | 딜·리드·고객·회사·상품·커스텀 객체에 동일한 필드 변경을 일괄 접수. 대상 필드·관계가 지원하는 모드로 교체하거나 복수 값을 추가. 할 일·노트·견적 수정은 지원하지 않음 |
 | `salesmap-get-update-operation` | 접수한 일괄 수정의 진행 상태와 처리 결과 확인 |
 | `salesmap-delete-object` | 딜·리드 한 건 삭제 |
-| `salesmap-batch-delete-sequence-enrollments` | 같은 시퀀스의 등록을 ID로 일괄 해제. 연결된 레코드는 삭제하지 않음 |
+| `salesmap-create-sequence-enroll` | 레코드 목록·수동 그룹·검색 조건으로 지정한 대상을 시퀀스에 등록 접수. 그룹·조건은 대상 건수 확인 후 접수 |
+| `salesmap-update-sequence-enroll` | 지정한 시퀀스의 등록을 수동 중단·재개·완료 또는 미팅 성사 처리 |
+| `salesmap-delete-sequence-enroll` | 지정한 시퀀스의 등록을 ID로 일괄 해제. 연결된 레코드는 삭제하지 않음 |
 
 #### 고객·리드 수동 그룹
 
@@ -468,7 +484,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-create-object-group` | 수동 그룹 한 개 생성. 생성할 때 구성원 추가 가능 |
 | `salesmap-add-to-object-group` | 수동 그룹에 구성원 추가 |
 | `salesmap-remove-from-object-group` | 수동 그룹에서 구성원 제거. 레코드는 삭제하지 않음 |
-| `salesmap-update-object-group` | 고객·리드 수동 그룹 한 개의 이름 변경. 담당자와 구성원은 유지 |
+| `salesmap-update-object-group` | 고객·리드 수동 그룹 한 개의 이름·담당자 변경 또는 구성원 전체 교체 |
 | `salesmap-delete-object-group` | 수동 그룹 한 개 삭제. 레코드는 삭제하지 않음 |
 
 #### 메시지 템플릿
