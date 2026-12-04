@@ -340,6 +340,18 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 - **수정 결과 확인:** 결과를 확인할 수 없으면 자동으로 다시 요청하지 말고 `salesmap-list-templates`에 대상 `ids`와 조회할 수 있는 변경 항목(`fields`)을 지정해 현재 값을 확인하세요. 첨부파일이나 MMS 이미지의 변경 여부는 세일즈맵 화면에서 확인하세요.
 - **삭제:** 삭제하려는 템플릿 한 건을 ID로 지정해 명시적으로 요청하세요. 삭제는 되돌릴 수 없으며 시퀀스에서 사용 중인 템플릿은 삭제할 수 없습니다. 문자 템플릿을 삭제하면 해당 템플릿을 사용하던 워크플로 액션은 오류 상태가 됩니다. 결과가 불명확하면 `salesmap-list-templates`로 현재 상태를 확인한 뒤 다시 요청할지 결정하세요.
 
+### 시퀀스 등록 조회와 해제
+
+> ‘미팅 후속 안내’ 시퀀스에 등록된 대상을 상태별로 보여줘. 김민수 고객의 등록 ID도 알려줘.
+>
+> 확인한 등록만 해제해줘. 고객 레코드는 삭제하지 마.
+
+시퀀스 전체 이름이나 ID로 등록 대상 목록을 조회하세요. 고객 참조는 `enrollments[].people`로 반환됩니다(기존 `customer`를 대체). 반대로 고객·딜·리드 한 건이 어느 시퀀스에 등록되어 있는지 보려면 `salesmap-list-sequence-enrollments`를, 특정 등록의 발송 이력을 보려면 등록 ID로 `salesmap-list-sequence-enrollment-timeline`을 사용하세요.
+
+해제 도구 이름은 `salesmap-batch-disenroll-sequence`에서 `salesmap-batch-delete-sequence-enrollments`로 바뀌었습니다. `sequenceId`와 같은 시퀀스에 속한 등록 ID 배열 `enrollmentIds`를 전달하세요. 한 건도 배열로 지정하며, 한 요청에 최대 100건을 해제할 수 있습니다. 연결의 쓰기 동의, 시퀀스 조회·수정 권한, 연결된 레코드의 조회 권한이 필요합니다. 접근할 수 없거나 다른 시퀀스에 속한 등록이 포함되면 해제를 시작하지 않습니다.
+
+해제는 되돌릴 수 없습니다. 대기 중인 단계는 취소될 수 있지만 이미 시작한 단계는 끝날 수 있으며, 기존 레코드나 이미 발송한 메시지는 삭제되지 않습니다. 응답의 `disenrolledCount`는 해제된 등록 수입니다. `OUTCOME_UNKNOWN`이면 같은 등록 ID가 목록에 남아 있는지 먼저 확인하고 자동으로 재시도하지 마세요.
+
 ### 변경 이력 확인
 
 > 클라우드 전환 프로젝트의 금액 변경 이력을 보여줘. 변경자·시각·변경 후 값을 정리해줘.
@@ -406,6 +418,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-search-quotes` | 워크스페이스에서 볼 수 있는 견적을 담당자·생성 기간으로 검색. 할인 반영 합계와 조회 가능한 연결 딜·리드 확인 |
 | `salesmap-get-quotes` | 딜·리드에 연결된 견적과 구성 상품 조회. 견적 본체·견적 품목의 추가 필드를 구분해 선택하고 각각의 필드 선택 오류 확인 가능 |
 | `salesmap-list-sequences` | 시퀀스의 이름·설명·상태·담당자 등 조회. 대상 등록·자동화 실행은 하지 않음 |
+| `salesmap-list-enrollments-by-sequence` | 시퀀스 한 개에 등록된 고객·딜·리드와 등록 상태 조회. 고객 참조는 `people`로 반환 |
 | `salesmap-list-webforms` | 웹폼 목록과 기본 정보 조회 |
 | `salesmap-list-senders` | 이메일·문자·알림톡의 발신 목록과 상태를 유형별로 조회. 발송은 하지 않음 |
 
@@ -434,6 +447,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-batch-update-objects` | 딜·리드·고객·회사·상품·커스텀 객체에 동일한 필드 변경을 일괄 접수. 대상 필드·관계가 지원하는 모드로 교체하거나 복수 값을 추가. 할 일·노트·견적 수정은 지원하지 않음 |
 | `salesmap-get-update-operation` | 접수한 일괄 수정의 진행 상태와 처리 결과 확인 |
 | `salesmap-delete-object` | 딜·리드 한 건 삭제 |
+| `salesmap-batch-delete-sequence-enrollments` | 같은 시퀀스의 등록을 ID로 일괄 해제. 연결된 레코드는 삭제하지 않음 |
 
 #### 고객·리드 수동 그룹
 
