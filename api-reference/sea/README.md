@@ -8,9 +8,11 @@ SeA는 세일즈맵의 AI SDR 제품입니다. 이 섹션은 SeA를 외부 서�
 
 ## 이용 조건
 
-SeA API 토큰은 워크스페이스 설정 > SeA > API 메뉴에서 SDR 프로필별로 발급합니다. API 요청과 이벤트 웹훅은 유효한 Free(무료 체험) 또는 Enterprise 플랜의 SeA 구독에서 사용할 수 있습니다. Basic·Professional 플랜이거나 SeA 구독이 만료된 상태에서는 토큰 발급, API 요청, 웹훅 등록·발송이 차단됩니다.
+프로필 데이터 조회에 쓰는 SeA API 토큰은 워크스페이스 설정 > SeA > API 메뉴에서 SDR 프로필별로 발급합니다. 프로필 데이터 조회와 이벤트 웹훅은 유효한 Free(무료 체험) 또는 Enterprise 플랜의 SeA 구독에서 사용할 수 있습니다. Basic·Professional 플랜이거나 SeA 구독이 만료된 상태에서는 프로필 토큰 발급, 프로필 데이터 조회, 웹훅 등록·발송이 차단됩니다.
 
 ## 사용 가능한 API
+
+- [AI SDR 온보딩 시작 및 상태 조회](sdr/onboarding.md): 세일즈맵 사용자 API 토큰을 사용합니다.
 
 ### SDR 프로필 데이터 조회
 
