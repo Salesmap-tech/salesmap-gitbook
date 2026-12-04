@@ -3147,12 +3147,12 @@ curl -X POST -H "Authorization: Bearer <token>" -F "file=@/path/to/contract.pdf"
 
 | 이름 | 위치 | 타입 | 필수 | 설명 |
 |------|------|------|:--:|------|
-| `sequenceId` | path | string | 필수 | 시퀀스 id |
-| `cursor` | query | string | | 페이지네이션 (exclusive) |
+| `sequenceId` | path | string | 필수 | 시퀀스 ID |
+| `cursor` | query | string | | 이어볼 때 같은 시퀀스의 직전 응답 `data.nextCursor`를 전달합니다. 값은 UUID 형식이며, 첫 페이지에서는 생략합니다. |
 
 **응답** `200 OK`
 
-목록 키 이름은 `sequenceEnrollmentList`입니다. 존재하지 않는 `sequenceId`를 조회하면 `200 OK`와 빈 배열을 반환합니다. 각 등록 레코드는 **`_id`(enrollId)**, `peopleId`, `createdAt`을 포함하며, `_id` 값을 타임라인 조회에 사용합니다.
+목록 키 이름은 `sequenceEnrollmentList`입니다. 존재하지 않는 `sequenceId`를 조회하면 `200 OK`와 빈 배열을 반환합니다. 각 등록 레코드는 **`_id`(UUID 형식의 등록 ID)**, `peopleId`, `createdAt`을 포함합니다. `_id`는 타임라인 조회에 사용하고, 다음 페이지에는 `_id` 대신 응답의 `data.nextCursor`를 사용합니다.
 
 ```json
 { "success": true, "data": { "sequenceEnrollmentList": [ { "_id": "...", "peopleId": "...", "createdAt": "..." } ] } }
@@ -3162,6 +3162,7 @@ curl -X POST -H "Authorization: Bearer <token>" -F "file=@/path/to/contract.pdf"
 
 | 코드 | message | reason / 조건 |
 |------|---------|---------------|
+| 400 | Bad Request | `cursor`가 UUID 형식이 아님: `Invalid Parameters` |
 | 401 | Unauthorized | 인증 실패 |
 | 404 | Not Found | 잘못된 경로 형식 |
 | 429 | Too Many Requests | 레이트리밋 초과 |
@@ -3177,23 +3178,23 @@ curl -X POST -H "Authorization: Bearer <token>" -F "file=@/path/to/contract.pdf"
 
 | 이름 | 위치 | 타입 | 필수 | 설명 |
 |------|------|------|:--:|------|
-| `enrollId` | path | string | 필수 | 등록 id. `…/enrollment` 목록 레코드의 **`_id`**. |
-| `cursor` | query | string | | 페이지네이션 (exclusive) |
+| `enrollId` | path | string | 필수 | UUID 형식의 등록 ID. `…/enrollment` 목록 레코드의 **`_id`**이며, 시퀀스 ID와 다릅니다. |
 
 **응답** `200 OK`
 
-`data.timelineList`는 타임라인 항목 배열이며, `data.nextCursor`로 다음 페이지를 조회합니다.
+`data.timeline`은 이메일 타임라인 항목 배열입니다. 이 API는 페이지 나누기를 지원하지 않습니다.
 
 ```json
-{ "success": true, "data": { "timelineList": [], "nextCursor": "..." } }
+{ "success": true, "data": { "timeline": [{ "stepIndex": 1, "eventType": "sendEmail", "date": "2026-12-01T00:00:00.000Z" }] } }
 ```
 
-> **참고:** 존재하지 않는 `enrollId`는 `400 Bad Request` `sequenceEnroll이 존재하지 않습니다.`를 반환합니다. 아직 실행된 스텝이 없는 등록은 `400 Bad Request` `sequenceEnrollStep이 존재하지 않습니다.`를 반환할 수 있습니다(타임라인 항목은 스텝이 실행된 뒤 채워짐).
+> **참고:** 존재하지 않는 `enrollId`는 `400 Bad Request` `sequenceEnroll이 존재하지 않습니다.`를 반환합니다. 이메일 단계가 없으면 `sequenceEnrollStep이 존재하지 않습니다.`, 해당 단계의 이메일이 없으면 `sharedEmail이 존재하지 않습니다.`를 반환합니다(모두 `400 Bad Request`).
 
 **에러**
 
 | 코드 | message | reason / 조건 |
 |------|---------|---------------|
+| 400 | Bad Request | `enrollId`가 UUID 형식이 아님: `Invalid Parameters` |
 | 400 | Bad Request | 없는 enrollId: `sequenceEnroll이 존재하지 않습니다.` |
 | 401 | Unauthorized | 인증 실패 |
 | 429 | Too Many Requests | 레이트리밋 초과 |

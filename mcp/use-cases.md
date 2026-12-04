@@ -360,6 +360,8 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 - **상태 변경:** `salesmap-update-sequence-enroll`은 같은 시퀀스의 등록 ID를 최대 100건 받습니다. 수동 중단은 진행 중인 등록, 재개는 수동 중단 또는 오류로 멈춘 등록에 적용됩니다. 재개 시 `startDate`는 오류로 멈춘 등록에만 지정할 수 있습니다. 수동 완료는 진행 중이거나 중단된 등록에 적용됩니다. 미팅 성사 완료는 ‘미팅 성사 시 중단’ 설정이 꺼져 있으면 진행 중인 등록의 상세 상태만 바꾸고 완료하지 않습니다. `updatedCount`와 `excluded`로 처리 결과를 확인하세요. 재개하면 남은 메시지가 발송될 수 있고, 완료하면 연결된 워크플로가 실행될 수 있습니다.
 - **해제:** `salesmap-delete-sequence-enroll`에 `sequenceId`와 같은 시퀀스의 등록 ID 배열 `enrollmentIds`를 전달합니다. 한 건도 배열로 지정하며 최대 100건을 해제할 수 있습니다. `disenrolledCount`는 해제된 등록 수입니다. 해제는 되돌릴 수 없으며, 원본 레코드나 이미 발송한 메시지는 삭제하지 않습니다. 대기 중인 단계는 취소될 수 있지만 이미 시작한 단계는 끝날 수 있습니다.
 
+타임라인의 `enrollmentId`와 상태 변경·해제의 `enrollmentIds`에는 목록의 UUID 형식 `enrollments[].id`를 그대로 사용하세요. 시퀀스나 고객·딜·리드의 ID로 대신할 수 없습니다. 레코드별·시퀀스별 등록 목록을 이어보다 `INVALID_CURSOR`가 반환되면, 같은 조회 조건에서 `cursor`를 빼고 첫 페이지부터 다시 조회하세요. MCP의 `nextCursor`는 등록 ID가 아니므로 그대로 전달해야 합니다.
+
 등록·상태 변경·해제에는 MCP 연결의 ‘조회 및 변경’ 동의, 시퀀스 조회·수정 권한과 대상 레코드 조회 권한이 필요합니다. 상태 변경·해제 요청에 다른 시퀀스의 등록이나 접근할 수 없는 등록이 섞이면 전체 요청이 거절됩니다. 결과가 `OUTCOME_UNKNOWN`이면 등록 목록에서 같은 대상이나 등록 ID를 다시 조회하고, 쓰기 요청을 자동으로 반복하지 마세요.
 
 기존 호출을 직접 사용하는 경우 `salesmap-list-sequence-enrollments`는 `salesmap-list-sequence-enroll`로 바꾸세요. 기존 해제 도구(`salesmap-batch-delete-sequence-enrollments`, 더 이전의 `salesmap-batch-disenroll-sequence`)는 `salesmap-delete-sequence-enroll`로 바꾸세요.
@@ -443,7 +445,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-list-sequences` | 시퀀스의 이름·설명·상태·담당자 등 조회. 대상 등록·자동화 실행은 하지 않음 |
 | `salesmap-list-sequence-enroll` | 레코드 기준: 고객·딜·리드 중 한 건을 지정해 시퀀스 등록 내역과 상태 조회 |
 | `salesmap-list-enrollments-by-sequence` | 시퀀스 기준: 등록된 고객·딜·리드와 등록 상태 조회. 상태·등록 날짜·연결 레코드 등으로 필터링 가능. 고객 참조는 `people`로 반환 |
-| `salesmap-list-sequence-enrollment-timeline` | 등록 ID로 현재 등록 상태와 볼 수 있는 발송·반응 이력 조회 |
+| `salesmap-list-sequence-enrollment-timeline` | UUID 형식의 등록 ID로 현재 등록 상태와 볼 수 있는 발송·반응 이력 조회 |
 | `salesmap-list-webforms` | 웹폼 목록과 기본 정보 조회 |
 | `salesmap-list-senders` | 이메일·문자·알림톡의 발신 목록과 상태를 유형별로 조회. 발송은 하지 않음 |
 
@@ -473,8 +475,8 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-get-update-operation` | 접수한 일괄 수정의 진행 상태와 처리 결과 확인 |
 | `salesmap-delete-object` | 딜·리드 한 건 삭제 |
 | `salesmap-create-sequence-enroll` | 레코드 목록·수동 그룹·검색 조건으로 지정한 대상을 시퀀스에 등록 접수. 그룹·조건은 대상 건수 확인 후 접수 |
-| `salesmap-update-sequence-enroll` | 지정한 시퀀스의 등록을 수동 중단·재개·완료 또는 미팅 성사 처리 |
-| `salesmap-delete-sequence-enroll` | 지정한 시퀀스의 등록을 ID로 일괄 해제. 연결된 레코드는 삭제하지 않음 |
+| `salesmap-update-sequence-enroll` | 지정한 시퀀스의 등록을 UUID 형식의 등록 ID로 수동 중단·재개·완료 또는 미팅 성사 처리 |
+| `salesmap-delete-sequence-enroll` | 지정한 시퀀스의 등록을 UUID 형식의 등록 ID로 일괄 해제. 연결된 레코드는 삭제하지 않음 |
 
 #### 고객·리드 수동 그룹
 
