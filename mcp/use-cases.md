@@ -104,6 +104,8 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 `salesmap-get-my-overdue-todos`도 `schedule`을 반환합니다. 이 도구는 비반복 할 일만 조회하므로 `schedule.recurrenceRule`은 항상 `null`입니다.
 
+할 일을 검색하거나 집계할 때는 `my-overdue` 프리셋을 `filter`에 단독으로 지정하거나 `all`의 다른 조건과 함께 사용할 수 있습니다.
+
 ### 할 일의 기간별 발생 일정 조회
 
 > ‘주간 점검’ 할 일이 11월에 언제 잡혀 있는지 시작·종료 시각을 정리해줘.
@@ -126,6 +128,8 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 - **조회:** `salesmap-list-object-groups`의 `groups[].type`으로 수동(`manual`)과 자동 추가(`auto`)를 구분합니다. 특정 자동 추가 그룹을 조회하면 그룹 정보만 반환합니다(`members: null`). 이는 구성원이 없다는 뜻이 아닙니다.
 - **자동 추가 그룹 생성:** `salesmap-create-object-group`에 `type: "auto"`와 `filter`를 지정하면 조건에 맞는 레코드가 자동으로 구성원이 됩니다. `recordIds`는 함께 지정할 수 없으며, 상대 날짜(예: `-7d`)와 연결 오브젝트 필드 조건은 지원하지 않습니다. `type`을 생략하면 기존처럼 수동 그룹을 생성합니다. 수동 그룹 생성에 쓰는 `filter`는 조건을 저장하는 대신 요청 시점에 조건에 맞는 레코드를 추가합니다.
+
+수동·자동 추가 그룹을 생성할 때 `filter`에는 고객·리드의 필드 조건을 사용하세요. 할 일 전용 `my-overdue` 프리셋은 단독으로도, 조건 그룹 안에서도 사용할 수 없습니다.
 
 그룹을 ID로 지정할 때는 `salesmap-list-object-groups`가 반환한 **그룹 UUID**를 사용하세요. 구성원 조회·추가·제거 또는 그룹 수정·삭제에 UUID 형식이 아닌 그룹 ID를 지정하면 그룹을 찾을 수 없다는 오류(`NOT_FOUND_OR_FORBIDDEN`)가 반환됩니다. 그룹 전체 이름으로도 지정할 수 있습니다.
 
@@ -362,7 +366,7 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 >
 > 그 시퀀스에서 김민수의 등록 상태를 확인하고, 진행 중인 등록 한 건을 중단해줘.
 
-- **등록:** `salesmap-create-sequence-enroll`에 시퀀스의 전체 이름 또는 ID와 객체 한 종류(고객·딜·리드)를 지정합니다. 대상은 레코드 목록(`records`), 고객·리드의 수동 그룹(`group`), 또는 `salesmap-search-objects`와 같은 검색 조건(`filter`) 중 하나로 지정하세요.
+- **등록:** `salesmap-create-sequence-enroll`에 시퀀스의 전체 이름 또는 ID와 객체 한 종류(고객·딜·리드)를 지정합니다. 대상은 레코드 목록(`records`), 고객·리드의 수동 그룹(`group`), 또는 `salesmap-search-objects`와 같은 필드 조건(`filter`) 중 하나로 지정하세요. 할 일 전용 `my-overdue` 프리셋은 단독으로도, 조건 그룹 안에서도 사용할 수 없습니다.
   - `records`에는 전체 이름 또는 ID로 최대 100건을 지정합니다. 동명이면 후보 ID를 사용하세요. 없는 레코드나 조회할 수 없는 레코드가 섞이면 전체 요청이 거절됩니다.
   - `group`·`filter`는 조회할 수 있는 레코드만 대상으로 하며 최대 25,000건을 지원합니다. 대상이 없으면 접수되지 않습니다. 자동 추가 그룹은 `group`으로 지정할 수 없으므로, 해당 조건으로 대상을 고르려면 `filter`를 직접 지정하세요. `filter`의 상대 날짜는 각 요청 시각의 한국 날짜를 기준으로 해석합니다.
   - **미리보기 → 접수:** `records`·`group`·`filter` 모두 첫 요청에서 `expectedCount`를 생략하면 `targetCount`와 제외 건수·사유를 반환하고 등록하지 않습니다(`acceptedCount: null`). 이때 시퀀스 활성 여부나 단계 오류는 확인하지 않습니다. 사용자가 확인하면 같은 입력에 `targetCount`를 `expectedCount`로 넣어 다시 요청하세요. 건수가 달라지면 `COUNT_MISMATCH`로 거절하며, 건수가 같아도 같은 레코드가 유지된다는 보장은 없습니다. 기존에 `records`로 한 번에 접수하던 호출도 이 절차로 바꾸세요.
@@ -370,7 +374,7 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
   - **접수 시 변수 확인:** 시작 단계부터 이후 단계가 사용하는 이메일·문자 템플릿에 유효하지 않은 변수가 있으면 `UNKNOWN_VARIABLE`로 거절하고 등록하지 않습니다. 오류 메시지가 가리키는 단계의 템플릿을 고친 뒤 다시 요청하세요.
 - **조회:** 김민수 고객처럼 **레코드 한 건**을 기준으로 보려면 `salesmap-list-sequence-enroll`에 객체(`object`)와 레코드(`record`)를 지정합니다. ‘미팅 후속 안내’처럼 **시퀀스 한 개**를 기준으로 보려면 `salesmap-list-enrollments-by-sequence`에 시퀀스(`sequence`)의 전체 이름이나 ID를 지정합니다. 시퀀스별 목록의 고객 참조는 `enrollments[].people`로 반환됩니다(기존 `customer`를 대체). 레코드별 목록의 `enrollments[].sequence.id` 또는 시퀀스별 목록의 `sequence.id`는 **시퀀스 ID**이고, 두 목록의 `enrollments[].id`는 **등록 ID**입니다. 등록별 발송 이력은 `salesmap-list-sequence-enrollment-timeline`에 등록 ID를 지정해 조회합니다. 발송 기록은 배달 성공을 뜻하지 않습니다.
   - **등록 자체의 조건:** `status`와 `detailStatus`는 응답과 같은 영문 값을 배열로 받습니다(예: `status: ["inProgress"]`). 각 배열 안에서는 하나만 일치해도 되지만, 별도로 지정한 조건은 모두 충족해야 합니다. `startDate`와 `endDate`는 단계의 실행 시각이 아니라 **등록 시각**의 시작·종료 경계입니다. UTC ISO 8601(`Z`)로 보내며 양쪽 경계값을 포함합니다.
-  - **연결 레코드 조건:** `people`·`deal`·`lead`에 각 객체의 `salesmap-search-objects` 필터 문법을 사용합니다. 필드는 `{name}` 또는 `{id}`로 지정하고, 조건을 모두 충족하려면 `all`, 조건 그룹 중 하나를 충족하려면 `any`를 사용합니다. 볼 수 있는 연결 레코드만 일치하며, `deal` 또는 `lead` 조건을 지정하면 해당 연결이 없는 등록은 제외됩니다.
+  - **연결 레코드 조건:** `people`·`deal`·`lead`에 각 객체의 `salesmap-search-objects` 필터 문법을 사용합니다. 필드는 `{name}` 또는 `{id}`로 지정하고, 조건을 모두 충족하려면 `all`, 조건 그룹 중 하나를 충족하려면 `any`를 사용합니다. 할 일 전용 `my-overdue` 프리셋은 단독으로도, 조건 그룹 안에서도 사용할 수 없습니다. 볼 수 있는 연결 레코드만 일치하며, `deal` 또는 `lead` 조건을 지정하면 해당 연결이 없는 등록은 제외됩니다.
   - **이어보기:** 목록은 50개씩 반환됩니다. `nextCursor`를 `cursor`에 넣고 시퀀스 지정 방식과 조건을 첫 요청과 동일하게 유지하세요. 처음 해석한 필드·값 참조와 상대 날짜의 기준 시각을 유지하지만, 권한은 다시 확인하며 결과 전체가 고정되지는 않습니다. `LIMIT_EXCEEDED`로 이어보기 커서를 받을 수 없으면 이름 조건을 줄이거나 참조 ID를 사용해 첫 페이지부터 조회하세요.
   - **기존 호출 전환:** `conditionList`(`association` 포함)는 더 이상 지원하지 않습니다. 위 입력 형식으로 바꾸고 기존 커서는 재사용하지 말고 첫 페이지부터 조회하세요. 이전에 서로 다른 종류의 조건을 하나의 OR로 묶었다면, 새 입력에서는 해당 조건을 별도 조회해야 합니다.
 - **상태 변경:** `salesmap-update-sequence-enroll`에 시퀀스 ID(`sequenceId`)와 같은 시퀀스에 속한 등록 ID 배열(`enrollmentIds`, 최대 100건)을 전달합니다. `status`에는 조회 응답과 같은 영문 값 중 **바꿀 상태 하나**를 지정합니다.
@@ -486,7 +490,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-get-quotes` | 딜·리드에 연결된 견적과 구성 상품 조회. 견적 본체·견적 품목의 추가 필드를 구분해 선택하고 각각의 필드 선택 오류 확인 가능 |
 | `salesmap-list-sequences` | 시퀀스의 이름·설명·상태·담당자·폴더 등 조회. 폴더는 ID와 이름을 반환하며 대상 등록·자동화 실행은 하지 않음 |
 | `salesmap-list-sequence-enroll` | 레코드 기준: 고객·딜·리드 중 한 건을 지정해 시퀀스 등록 내역과 상태 조회 |
-| `salesmap-list-enrollments-by-sequence` | 시퀀스 기준: `status`·`detailStatus`, 등록 시각 범위(`startDate`·`endDate`), 연결 레코드의 검색 조건(`people`·`deal`·`lead`)으로 등록 목록 조회. 고객 참조는 `people`로 반환 |
+| `salesmap-list-enrollments-by-sequence` | 시퀀스 기준: `status`·`detailStatus`, 등록 시각 범위(`startDate`·`endDate`), 연결 레코드 필드 조건(`people`·`deal`·`lead`, 할 일 프리셋 제외)으로 등록 목록 조회. 고객 참조는 `people`로 반환 |
 | `salesmap-list-sequence-enrollment-timeline` | 등록 ID로 현재 등록 상태와 볼 수 있는 발송·반응 이력 조회 |
 | `salesmap-list-webforms` | 웹폼 목록과 기본 정보 조회 |
 | `salesmap-list-senders` | 이메일·문자·알림톡의 발신 목록과 상태를 유형별로 조회. 발송은 하지 않음 |
@@ -516,7 +520,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-batch-update-objects` | 딜·리드·고객·회사·상품·커스텀 객체에 동일한 필드 변경을 일괄 접수. 대상 필드·관계가 지원하는 모드로 교체하거나 복수 값을 추가. 할 일·노트·견적 수정은 지원하지 않음 |
 | `salesmap-get-update-operation` | 접수한 일괄 수정의 진행 상태와 처리 결과 확인 |
 | `salesmap-delete-object` | 딜·리드 한 건 삭제 |
-| `salesmap-create-sequence-enroll` | 레코드 목록·수동 그룹·검색 조건 모두 대상과 제외 사유를 미리보기로 확인한 뒤 시퀀스에 등록 접수 |
+| `salesmap-create-sequence-enroll` | 레코드 목록·수동 그룹·필드 조건(할 일 프리셋 제외)으로 대상을 지정하고, 대상과 제외 사유를 미리보기로 확인한 뒤 시퀀스에 등록 접수 |
 | `salesmap-update-sequence-enroll` | 같은 시퀀스의 등록을 `pause`·`inProgress`·`complete`로 변경. 완료 사유는 `detailStatus`로 지정 |
 | `salesmap-delete-sequence-enroll` | 지정한 시퀀스의 등록을 ID로 일괄 해제. 연결된 레코드는 삭제하지 않음 |
 
@@ -525,7 +529,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | 도구 | 할 수 있는 일 |
 | --- | --- |
 | `salesmap-list-object-groups` | 수동·자동 추가 그룹 조회. 구성원 목록은 수동 그룹만 반환 |
-| `salesmap-create-object-group` | 수동 그룹 한 개를 만들고 선택적으로 구성원 추가, 또는 조건을 지정해 자동 추가 그룹 한 개 생성 |
+| `salesmap-create-object-group` | 수동 그룹 한 개를 만들고 선택적으로 구성원을 추가하거나, 조건으로 자동 추가 그룹 한 개 생성. 그룹 생성 조건에 할 일 프리셋은 사용 불가 |
 | `salesmap-add-to-object-group` | 수동 그룹에 구성원 추가 |
 | `salesmap-remove-from-object-group` | 수동 그룹에서 구성원 제거. 레코드는 삭제하지 않음 |
 | `salesmap-update-object-group` | 수동·자동 추가 그룹의 이름·담당자 변경. 구성원 전체 교체는 수동 그룹만 가능 |
@@ -552,8 +556,10 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 
 | 도구 | 할 수 있는 일 |
 | --- | --- |
-| `salesmap-submit-feedback` | MCP 오류·개선 의견을 관리자에게 한 건씩 제출. AI는 작업 중 버그나 필요한 기능의 부재를 발견하면 가능한 작업을 먼저 마친 뒤, 별도 요청 없이 제출을 시도할 수 있음 |
+| `salesmap-submit-feedback` | MCP 오류·개선 의견을 관리자에게 한 건씩 제출 |
 
-피드백에 대화 전체, 토큰, 고객 데이터 원문을 넣지 마세요. 문제를 설명하는 데 필요한 실제 값은 예시로 바꾸고, 접수 여부가 불명확하면 자동으로 다시 제출하지 않습니다.
+다른 MCP 도구를 사용하다가 버그나 필요한 기능의 부재를 발견하면, AI는 가능한 작업을 먼저 마친 뒤 별도 요청 없이 피드백 제출을 시도할 수 있습니다. 피드백 제출 자체가 실패했거나 접수 여부를 확인할 수 없다면, 그 일을 새 피드백으로 보고하거나 자동으로 다시 제출하지 않습니다.
+
+피드백에 대화 전체, 토큰, 고객 데이터 원문을 넣지 마세요. 문제를 설명하는 데 필요한 실제 값은 예시로 바꾸세요.
 
 </details>
