@@ -281,6 +281,18 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 `OUTCOME_UNKNOWN`이 나오면 요청한 변경이 일부 또는 전부 저장되었을 수 있습니다. 같은 노트의 본문은 `salesmap-read-engagement-content`로, 유형은 `salesmap-list-notes`로 확인한 뒤 반영되지 않은 항목만 다시 보내세요. 본문이 저장됐더라도 알림 등 후속 처리는 끝나지 않았을 수 있습니다.
 
+### 노트 일괄 삭제와 결과 확인
+
+> 이 두 테스트 노트를 답글과 첨부파일까지 함께 삭제해줘. 연결된 딜과 고객은 남겨두고, 삭제 결과를 노트별로 알려줘.
+
+`salesmap-delete-notes`의 `noteIds`에 삭제할 노트 본체의 ID를 1~100개 넣으세요. 한 건도 배열로 보내며 중복 ID는 한 번만 처리합니다. 이미 아는 ID나 `salesmap-list-notes`의 `notes[].id`, 노트 생성 결과의 `record.id`를 사용하세요. 이름·본문이나 답글 ID로는 지정할 수 없습니다.
+
+‘조회 및 변경’ 동의와 각 노트의 조회·수정 권한이 필요합니다. 없는 노트, 다른 워크스페이스의 노트, 권한이 없는 노트 또는 답글이 하나라도 섞이면 아무 노트도 접수하지 않습니다. 삭제하면 노트 본문·답글·반응·활동 연결과 노트에 직접 연결된 첨부파일이 함께 제거되며 되돌릴 수 없습니다. 연결된 딜·고객·회사 등 원본 레코드는 남고, 최근 노트 작성일 같은 통계는 비동기로 갱신됩니다. 삭제 범위가 모호하거나 남겨야 할 답글·첨부파일이 있으면 먼저 확인하세요.
+
+`accepted`는 접수 상태이고 `acceptedCount`는 중복을 제외한 접수 건수입니다. 삭제가 끝났다는 뜻은 아닙니다. 본인이 접수한 작업의 `operationId`를 `salesmap-get-delete-operation`에 전달하세요. 대기(`pending`)·처리 중(`processing`)에는 `records`가 비어 있습니다. 실행할 때 권한과 노트 상태를 다시 검사하므로, `completed`이면 `records`에서 노트별로 `deleted`(삭제 확인), `rejected`(이 작업에서 삭제하지 않음), `outcome_unknown`(삭제 여부 미확인)을 확인하세요. 결과는 현재 노트 조회 권한이 있는 접수자가 완료 후 7일 동안 볼 수 있습니다.
+
+접수 오류가 `OUTCOME_UNKNOWN`이고 `error.operationId`가 있으면 같은 작업을 조회하세요. 조회 오류 `RESULT_UNAVAILABLE`이면 같은 ID로 결과 조회만 다시 시도하세요. 작업 ID를 받지 못했거나 노트별 결과가 `outcome_unknown`이면 노트 목록이나 세일즈맵 화면에서 확인하세요. 목록에 없다는 이유만으로 삭제됐다고 판단하거나 자동으로 다시 접수하지 마세요.
+
 ### 상품 조건 검색·정렬
 
 > 내가 담당하는 활성 상품 중 등록 금액이 10만원 이상인 상품을 금액이 높은 순서로 보여줘.
@@ -475,7 +487,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | 도구 | 할 수 있는 일 |
 | --- | --- |
 | `salesmap-get-user-details` | 연결한 계정·워크스페이스와 허용 권한 확인 |
-| `salesmap-list-objects` | 사용할 수 있는 객체 종류, 객체별 지원 도구(`supportedTools`)와 활동 유형(`supportedEngagementTypes`) 확인. 예: 리드 일괄 전환, 할 일 발생 일정 조회, 고객·딜·리드의 시퀀스 등록 조회·접수 도구. 등록 내역을 조회하거나 등록을 실행하지는 않음 |
+| `salesmap-list-objects` | 사용할 수 있는 객체 종류, 객체별 지원 도구(`supportedTools`)와 활동 유형(`supportedEngagementTypes`) 확인. 예: 리드 일괄 전환, 할 일 발생 일정 조회, 노트 일괄 삭제, 고객·딜·리드의 시퀀스 등록 조회·접수 도구. 지원 도구가 표시되어도 실행 권한을 보장하지 않음. 등록 내역을 조회하거나 등록을 실행하지는 않음 |
 | `salesmap-list-properties` | 딜·고객 등의 전체 필드 안내, 이름 부분 검색(`query`), 전체 이름·ID로 필드 하나 지정(`field`). 생성 시 직접 채울 필드(`createObjectRequirement`), 일괄 수정 모드(`batchUpdate.modes`), 조회·검색 조건·정렬·집계 지원 여부(`aggregate.groupBy` 포함), 상품 검색·목록 및 견적·견적 품목의 기본 반환 필드 확인 |
 | `salesmap-list-associations` | 딜·할 일·리드·고객·회사·커스텀 객체에서 선택할 수 있는 관계와 관계별 일괄 수정 모드(`batchUpdate.modes`) 확인 |
 | `salesmap-get-pipelines` | 파이프라인·단계 목록과 단계별 정체 기준 일수 확인. 딜 단계는 단계 구분, 상태 연동 여부, 사유 작성 설정(`requiresFailureReason`)도 확인 |
@@ -522,11 +534,13 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-create-todo` | 할 일 최대 20건 생성. 항목별 일정과 연결 대상 지정 가능 |
 | `salesmap-create-note` | 조회할 수 있는 할 일이나 지정한 딜·고객 등에 노트 최대 20건 작성. 결과가 불명확하면 다시 만들기 전에 기존 노트 확인 |
 | `salesmap-update-note` | 조회·수정 권한이 있는 기존 노트 한 건의 본문, 유형 또는 둘 다 교체. 첨부·연결은 유지 |
+| `salesmap-delete-notes` | 노트 본체를 `noteIds`로 최대 100개 일괄 삭제 접수. 접근할 수 없는 노트나 답글이 섞이면 전체 미접수. 연결된 원본 레코드는 유지 |
 | `salesmap-create-quote` | 기존 상품을 선택해 딜·리드에 견적 한 건 생성 |
 | `salesmap-create-property` | 한 객체에 일반·계산 필드를 최대 10개 생성. 노트에 필드 추가, 관계 필드 생성, 기존 필드 변경은 지원하지 않음 |
 | `salesmap-batch-update-objects` | 딜·리드·고객·회사·상품·커스텀 객체에 동일한 필드 변경을 일괄 접수. 대상 필드·관계가 지원하는 모드로 교체하거나 복수 값을 추가. 할 일·노트·견적 수정은 지원하지 않음 |
 | `salesmap-get-update-operation` | 접수한 일괄 수정의 진행 상태와 처리 결과 확인 |
 | `salesmap-delete-object` | 딜·리드·고객·회사·커스텀 객체의 레코드 삭제 접수. 시퀀스 등록만으로는 딜·리드·고객을 삭제 대상에서 제외하지 않음 |
+| `salesmap-get-delete-operation` | `operationId`로 본인이 접수한 레코드·노트 삭제 작업의 진행 상태와 항목별 결과 확인 |
 | `salesmap-create-sequence-enroll` | 레코드 목록·수동 그룹·필드 조건(할 일 프리셋 제외)으로 대상을 지정하고, 대상과 제외 사유를 미리보기로 확인한 뒤 시퀀스에 등록 접수 |
 | `salesmap-update-sequence-enroll` | 같은 시퀀스의 등록을 `pause`·`inProgress`·`complete`로 변경. 완료 사유는 `detailStatus`로 지정 |
 | `salesmap-delete-sequence-enroll` | 지정한 시퀀스의 등록을 ID로 일괄 해제. 연결된 레코드는 삭제하지 않음 |
