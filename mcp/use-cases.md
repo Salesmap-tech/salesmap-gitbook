@@ -487,7 +487,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | 도구 | 할 수 있는 일 |
 | --- | --- |
 | `salesmap-get-user-details` | 연결한 계정·워크스페이스와 허용 권한 확인 |
-| `salesmap-list-objects` | 사용할 수 있는 객체 종류, 객체별 지원 도구(`supportedTools`)와 활동 유형(`supportedEngagementTypes`) 확인. 예: 리드 일괄 전환, 할 일 발생 일정 조회, 노트 일괄 삭제, 고객·딜·리드의 시퀀스 등록 조회·접수 도구. 지원 도구가 표시되어도 실행 권한을 보장하지 않음. 등록 내역을 조회하거나 등록을 실행하지는 않음 |
+| `salesmap-list-objects` | 사용할 수 있는 객체 종류, 객체별 지원 도구(`supportedTools`)와 활동 유형(`supportedEngagementTypes`) 확인. 예: 리드 일괄 전환, 할 일 발생 일정 조회, 노트 일괄 삭제, 고객·딜·리드의 시퀀스 등록 조회·접수 도구. 등록 내역을 조회하거나 등록을 실행하지는 않음 |
 | `salesmap-list-properties` | 딜·고객 등의 전체 필드 안내, 이름 부분 검색(`query`), 전체 이름·ID로 필드 하나 지정(`field`). 생성 시 직접 채울 필드(`createObjectRequirement`), 일괄 수정 모드(`batchUpdate.modes`), 조회·검색 조건·정렬·집계 지원 여부(`aggregate.groupBy` 포함), 상품 검색·목록 및 견적·견적 품목의 기본 반환 필드 확인 |
 | `salesmap-list-associations` | 딜·할 일·리드·고객·회사·커스텀 객체에서 선택할 수 있는 관계와 관계별 일괄 수정 모드(`batchUpdate.modes`) 확인 |
 | `salesmap-get-pipelines` | 파이프라인·단계 목록과 단계별 정체 기준 일수 확인. 딜 단계는 단계 구분, 상태 연동 여부, 사유 작성 설정(`requiresFailureReason`)도 확인 |
