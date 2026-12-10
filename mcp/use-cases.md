@@ -127,15 +127,18 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 고객·리드의 수동 그룹과 자동 추가 그룹을 조회·생성·수정·삭제할 수 있습니다. 그룹 이름이 같으면 원하는 그룹의 ID를 선택하세요. 그룹 생성·수정·삭제와 구성원 추가·제거에는 ‘조회 및 변경’ 동의와 해당 객체의 수정 권한이 필요합니다.
 
 - **조회:** `salesmap-list-object-groups`의 `groups[].type`으로 수동(`manual`)과 자동 추가(`auto`)를 구분합니다. 특정 자동 추가 그룹을 조회하면 그룹 정보만 반환합니다(`members: null`). 이는 구성원이 없다는 뜻이 아닙니다.
-- **자동 추가 그룹 생성:** `salesmap-create-object-group`에 `type: "auto"`와 `filter`를 지정하면 조건에 맞는 레코드가 자동으로 구성원이 됩니다. `recordIds`는 함께 지정할 수 없으며, 상대 날짜(예: `-7d`)와 연결 오브젝트 필드 조건은 지원하지 않습니다. `type`을 생략하면 기존처럼 수동 그룹을 생성합니다. 수동 그룹 생성에 쓰는 `filter`는 조건을 저장하는 대신 요청 시점에 조건에 맞는 레코드를 추가합니다.
+- **자동 추가 그룹 생성:** `salesmap-create-object-group`에 `type: "auto"`와 `filter`를 지정하면 조건에 맞는 레코드가 자동으로 구성원이 됩니다. `records`는 함께 지정할 수 없으며, 상대 날짜(예: `-7d`)와 연결 오브젝트 필드 조건은 지원하지 않습니다. `type`을 생략하면 수동 그룹을 생성합니다. 수동 그룹 생성에 쓰는 `filter`는 조건을 저장하는 대신 요청 시점에 조건에 맞는 레코드를 추가합니다.
+- **구성원 직접 지정:** 수동 그룹 생성·구성원 추가·제거에는 `records`에 같은 객체 종류의 레코드를 1~100개 지정합니다. 예를 들어 `records: [{"name": "홍길동"}, {"id": "레코드 ID"}]`처럼 이름과 ID를 섞을 수 있습니다. 수동 그룹을 만들 때는 `records`와 `filter` 중 하나만 지정하고, 둘 다 생략하면 빈 그룹이 만들어집니다.
 
 수동·자동 추가 그룹을 생성할 때 `filter`에는 고객·리드의 필드 조건을 사용하세요. 할 일 전용 `my-overdue` 프리셋은 단독으로도, 조건 그룹 안에서도 사용할 수 없습니다.
 
 그룹을 ID로 지정할 때는 `salesmap-list-object-groups`가 반환한 **그룹 UUID**를 사용하세요. 구성원 조회·추가·제거 또는 그룹 수정·삭제에 UUID 형식이 아닌 그룹 ID를 지정하면 그룹을 찾을 수 없다는 오류(`NOT_FOUND_OR_FORBIDDEN`)가 반환됩니다. 그룹 전체 이름으로도 지정할 수 있습니다.
 
-`salesmap-update-object-group`은 그룹 한 개의 이름(`name`)과 담당자(`owner`)를 바꿀 수 있습니다. 구성원 전체 교체(`replaceRecordIds`)와 직접 추가·제거는 수동 그룹만 지원합니다. 자동 추가 그룹의 조건은 MCP에서 수정할 수 없습니다. 생략한 항목은 그대로 유지합니다. 이미 다른 그룹이 쓰는 이름으로도 변경할 수 있습니다. 담당자는 `me`(나), 지정 가능한 사용자의 전체 이름 또는 사용자 ID로 지정하세요.
+`salesmap-update-object-group`은 그룹 한 개의 이름(`name`)과 담당자(`owner`)를 바꿀 수 있습니다. 구성원 전체 교체(`replaceRecords`)와 직접 추가·제거는 수동 그룹만 지원합니다. 자동 추가 그룹의 조건은 MCP에서 수정할 수 없습니다. 생략한 항목은 그대로 유지합니다. 이미 다른 그룹이 쓰는 이름으로도 변경할 수 있습니다. 담당자는 `me`(나), 지정 가능한 사용자의 전체 이름 또는 사용자 ID로 지정하세요.
 
-- **구성원 교체:** 남길 구성원과 새로 넣을 구성원의 레코드 ID를 최대 100개 지정합니다. 지정한 레코드는 수정할 수 있어야 합니다. 목록에 없는 기존 구성원은 모두 빠지며, 빈 배열(`[]`)은 그룹을 비웁니다. 일부만 추가하거나 빼려면 `salesmap-add-to-object-group` 또는 `salesmap-remove-from-object-group`을 사용하세요. 100개가 넘는 목록으로 교체할 때는 첫 묶음만 교체하고 나머지는 추가하세요. 교체를 반복하면 앞서 넣은 구성원이 빠집니다.
+- **구성원 교체:** `replaceRecords`에 남길 구성원과 새로 넣을 구성원을 이름 또는 ID로 최대 100개 지정합니다. 목록에 없는 기존 구성원은 수정 권한 밖의 레코드도 모두 빠지며, 빈 배열(`[]`)은 그룹을 비웁니다. 일부만 추가하거나 빼려면 `salesmap-add-to-object-group` 또는 `salesmap-remove-from-object-group`을 사용하세요. 100개가 넘는 목록으로 교체할 때는 첫 묶음만 교체하고 나머지는 추가하세요. 교체를 반복하면 앞서 넣은 구성원이 빠집니다.
+- **이름 확인:** 이름은 대소문자와 앞뒤 공백만 무시하고 전체가 일치해야 합니다. 조회 가능한 동명이인이 있으면 `AMBIGUOUS_REFERENCE`와 후보(최대 10개), 추가 후보 여부(`hasMoreCandidates`), 문제 위치(`path`, 배열 위치는 0부터)를 반환하고 요청 전체를 시작하지 않습니다. 원하는 후보의 `{id}`로 다시 지정하세요. 대상을 찾지 못하거나 수정할 수 없어도 요청 전체가 거절됩니다. 이름과 ID가 같은 레코드를 가리키면 한 번만 처리합니다.
+- **기존 호출 전환:** `recordIds`는 `records`로, `replaceRecordIds`는 `replaceRecords`로 바꾸고, 배열 안의 ID 문자열을 각각 `{"id": "레코드 ID"}`로 감싸세요. 이전 필드 이름은 받지 않습니다.
 - **결과 확인:** 그룹의 ID·이름·링크와 변경 전 이름(`previousName`, 저장된 이름이 없으면 `null`)을 반환합니다. `addedCount`와 `removedCount`는 실제 추가·제거된 구성원 수이며, 교체를 요청하지 않으면 둘 다 `null`입니다. `OUTCOME_UNKNOWN`이면 그룹 UUID로 현재 상태를 다시 조회하세요. 이름은 그룹 목록에 바뀌어 보여도 레코드의 그룹 이름 값에 아직 반영되지 않았을 수 있습니다. 재요청할 때는 기존 이름 대신 같은 그룹 UUID와 같은 변경 내용을 사용하세요.
 
 구성원을 빼도 원래 레코드는 삭제되지 않습니다. 그룹 자체를 삭제하면 레코드는 남지만 구성원 관계와 이 그룹을 값으로 사용한 필터 조건이 제거됩니다. 그룹 삭제는 되돌릴 수 없습니다.
@@ -403,7 +406,9 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 기존 호출을 직접 사용하는 경우 `salesmap-list-sequence-enrollments`는 `salesmap-list-sequence-enroll`로 바꾸세요. 기존 해제 도구(`salesmap-batch-delete-sequence-enrollments`, 더 이전의 `salesmap-batch-disenroll-sequence`)는 `salesmap-delete-sequence-enroll`로 바꾸세요.
 
-시퀀스에 등록된 고객·딜·리드도 다른 삭제 제한이 없다면 `salesmap-delete-object`로 삭제를 요청할 수 있습니다. 삭제가 실행되면 진행 중·일시 정지·실패 등록은 `stopped`로 전환되어 남은 단계가 실행되지 않습니다. 이미 시작된 발송은 끝날 수 있으며, 등록·단계 이력과 기존 완료 사유는 보존됩니다. 딜·리드에 연결된 고객이나 고객·딜·리드가 연결된 회사는 여전히 `DELETION_BLOCKED`로 제외됩니다. 접수는 삭제 완료가 아니므로 `operationId`로 `salesmap-get-delete-operation`을 호출해 결과를 확인하세요.
+시퀀스에 등록된 고객·딜·리드도 다른 삭제 제한이 없다면 `salesmap-delete-object`로 삭제를 요청할 수 있습니다. `records`에는 같은 종류의 레코드를 최대 100개까지 전체 이름(`{name}`) 또는 ID(`{id}`)로 지정합니다. 기존 `records: [{id: …}]` 호출도 그대로 쓸 수 있고, 이름과 ID가 같은 레코드를 가리키면 한 번만 접수합니다. 그룹 구성원 지정과 마찬가지로 대소문자와 앞뒤 공백을 무시한 전체 이름으로 찾습니다. `AMBIGUOUS_REFERENCE`가 반환되면 후보에서 확인한 ID로 지정하세요. 이름을 하나로 확정할 수 없거나 조회·수정할 수 없는 대상이 하나라도 있으면 전체 요청을 접수하지 않습니다.
+
+삭제가 실행되면 진행 중·일시 정지·실패 등록은 `stopped`로 전환되어 남은 단계가 실행되지 않습니다. 이미 시작된 발송은 끝날 수 있으며, 등록·단계 이력과 기존 완료 사유는 보존됩니다. 딜·리드에 연결된 고객이나 고객·딜·리드가 연결된 회사는 여전히 `DELETION_BLOCKED`로 제외됩니다. 접수는 삭제 완료가 아니므로 `operationId`로 `salesmap-get-delete-operation`을 호출해 결과를 확인하세요.
 
 ### 시퀀스 만들기·수정·삭제
 
@@ -539,7 +544,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-create-property` | 한 객체에 일반·계산 필드를 최대 10개 생성. 노트에 필드 추가, 관계 필드 생성, 기존 필드 변경은 지원하지 않음 |
 | `salesmap-batch-update-objects` | 딜·리드·고객·회사·상품·커스텀 객체에 동일한 필드 변경을 일괄 접수. 대상 필드·관계가 지원하는 모드로 교체하거나 복수 값을 추가. 할 일·노트·견적 수정은 지원하지 않음 |
 | `salesmap-get-update-operation` | 접수한 일괄 수정의 진행 상태와 처리 결과 확인 |
-| `salesmap-delete-object` | 딜·리드·고객·회사·커스텀 객체의 레코드 삭제 접수. 시퀀스 등록만으로는 딜·리드·고객을 삭제 대상에서 제외하지 않음 |
+| `salesmap-delete-object` | 딜·리드·고객·회사·커스텀 객체의 레코드를 `records`에 이름 또는 ID로 지정해 삭제 접수. 시퀀스 등록만으로는 삭제 대상에서 제외하지 않음 |
 | `salesmap-get-delete-operation` | `operationId`로 본인이 접수한 레코드·노트 삭제 작업의 진행 상태와 항목별 결과 확인 |
 | `salesmap-create-sequence-enroll` | 레코드 목록·수동 그룹·필드 조건(할 일 프리셋 제외)으로 대상을 지정하고, 대상과 제외 사유를 미리보기로 확인한 뒤 시퀀스에 등록 접수 |
 | `salesmap-update-sequence-enroll` | 같은 시퀀스의 등록을 `pause`·`inProgress`·`complete`로 변경. 완료 사유는 `detailStatus`로 지정 |
@@ -550,10 +555,10 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | 도구 | 할 수 있는 일 |
 | --- | --- |
 | `salesmap-list-object-groups` | 수동·자동 추가 그룹 조회. 구성원 목록은 수동 그룹만 반환 |
-| `salesmap-create-object-group` | 수동 그룹 한 개를 만들고 선택적으로 구성원을 추가하거나, 조건으로 자동 추가 그룹 한 개 생성. 그룹 생성 조건에 할 일 프리셋은 사용 불가 |
-| `salesmap-add-to-object-group` | 수동 그룹에 구성원 추가 |
-| `salesmap-remove-from-object-group` | 수동 그룹에서 구성원 제거. 레코드는 삭제하지 않음 |
-| `salesmap-update-object-group` | 수동·자동 추가 그룹의 이름·담당자 변경. 구성원 전체 교체는 수동 그룹만 가능 |
+| `salesmap-create-object-group` | 수동 그룹 한 개를 만들고 선택적으로 `records`(이름 또는 ID)나 조건으로 구성원을 추가하거나, 조건으로 자동 추가 그룹 한 개 생성. 할 일 프리셋은 사용 불가 |
+| `salesmap-add-to-object-group` | `records`에 이름 또는 ID를 지정해 수동 그룹에 구성원 추가 |
+| `salesmap-remove-from-object-group` | `records`에 이름 또는 ID를 지정해 수동 그룹에서 구성원 제거. 레코드는 삭제하지 않음 |
+| `salesmap-update-object-group` | 수동·자동 추가 그룹의 이름·담당자 변경. 수동 그룹은 `replaceRecords`(이름 또는 ID)로 구성원 전체 교체 가능 |
 | `salesmap-delete-object-group` | 수동·자동 추가 그룹 한 개 삭제. 레코드는 삭제하지 않음 |
 
 #### 메시지 템플릿
