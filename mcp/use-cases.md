@@ -229,6 +229,8 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 최근 활동은 짧은 미리보기로 보여줍니다. 자세히 보고 싶은 항목을 말하면 노트·답글, 공유 이메일 본문, 저장된 녹취를 더 읽을 수 있습니다. 개인 메일함과 첨부파일·오디오는 가져오지 않습니다.
 
+`salesmap-read-engagement-content`로 녹취를 읽을 때는 활동 목록에서 반환된 `source`를 그대로 사용하세요. 직접 지정한다면 `source.type`은 `recording`, `source.id`는 활동 행의 ID가 아닌 원본 녹음의 UUID입니다. 녹음 ID가 UUID 형식이 아니면 `NOT_FOUND_OR_FORBIDDEN`을 반환합니다.
+
 `salesmap-list-objects`의 `supportedEngagementTypes`에서 객체별로 조회할 수 있는 활동 유형을 확인하세요. 빈 배열(`[]`)이면 그 객체는 활동 조회를 지원하지 않습니다. 유형이 목록에 있어도 해당 기록이 존재하거나 현재 권한으로 볼 수 있다는 뜻은 아닙니다.
 
 `salesmap-list-engagements`에서 `types`를 생략하면 해당 객체가 지원하는 모든 유형을 조회합니다. 객체가 지원하지 않는 유형을 지정하면 `INVALID_FILTER` 오류가 반환되며, `error.supportedTypes`에서 지원 유형을 확인할 수 있습니다. 조회할 수 있는 기록이 없어서 결과가 비는 것과는 다릅니다.
@@ -508,7 +510,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | --- | --- |
 | `salesmap-list-notes` | 작성자·노트 유형·날짜·연결 대상별 노트 조회. 요청 시 노트별 연결 레코드도 조회 |
 | `salesmap-list-engagements` | 레코드 하나의 활동과 본문 미리보기 조회. 객체별 지원 유형으로 필터링할 수 있으며 문서 열람은 고객에서만 조회 |
-| `salesmap-read-engagement-content` | 노트 본문과 답글, 공유 이메일 본문, 저장된 녹취 조회 |
+| `salesmap-read-engagement-content` | 노트 본문과 답글, 공유 이메일 본문, 저장된 녹취 조회. 녹취는 원본 녹음 UUID로 지정 |
 | `salesmap-list-changelog` | 딜·고객 등의 항목을 누가 언제 어떤 값으로 바꿨는지 조회 |
 
 #### 생성·수정·삭제

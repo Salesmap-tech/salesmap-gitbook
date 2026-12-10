@@ -2,7 +2,7 @@
 
 <mark style="color:green;">`GET`</mark> `/v2/recording/{recordingId}`
 
-완료된 녹음의 메타 정보를 조회합니다. 녹음이 처리 중이거나 존재하지 않으면 404를 반환합니다. `duration`의 단위는 초입니다.
+완료된 녹음의 메타 정보를 조회합니다. `recordingId`가 UUID 형식이 아니거나, 해당하는 완료된 녹음이 없으면 `404`를 반환합니다. `duration`의 단위는 초입니다.
 
 **Headers**
 
@@ -15,7 +15,7 @@
 
 | Name          | Type   | Description |
 | ------------- | ------ | ----------- |
-| `recordingId` | string | 조회하려는 녹음의 id |
+| `recordingId` | string | 조회하려는 녹음의 ID (UUID) |
 
 **Response**
 
