@@ -47,11 +47,13 @@ description: ChatGPT(Codex) 앱과 Codex CLI, Claude 앱과 Claude Code CLI에 �
 
 #### 앱에서 검색하기 <a href="#claude-app-search" id="claude-app-search"></a>
 
-Claude 앱 왼쪽의 **플러그인**을 누르고 검색창에 `salesmap`을 입력합니다.
+Claude 앱의 **설정 → 플러그인**을 열고, 화면 아래의 **플러그인 탐색**을 누릅니다.
 
-**추가할 수 있는 항목**에서 제작자가 **주식회사 세일즈맵**인 **Salesmap** 커넥터를 선택하세요.
+<figure><img src="../.gitbook/assets/mcp-claude-plugin-explore.png" alt="Claude 설정에서 1 플러그인 메뉴, 2 화면 아래 플러그인 탐색 링크를 빨간 테두리로 표시. 개인 스킬 목록은 가림 처리"></figure>
 
-<figure><img src="../.gitbook/assets/mcp-claude-app-search.png" alt="Claude 앱에서 1 플러그인 메뉴, 2 salesmap 검색창, 3 추가할 수 있는 항목의 Salesmap 커넥터를 빨간 테두리로 표시. 개인 스킬과 대화 목록은 가림 처리"></figure>
+탐색 화면의 검색창에 `salesmap`을 입력하고, 제작자가 **주식회사 세일즈맵**인 **Salesmap** 커넥터를 선택하세요.
+
+<figure><img src="../.gitbook/assets/mcp-claude-plugin-explore-search.png" alt="Claude 플러그인 탐색 화면에서 1 salesmap 검색창, 2 Salesmap 커넥터 검색 결과를 빨간 테두리로 표시. 개인 스킬과 대화 목록은 가림 처리"></figure>
 
 세일즈맵 로그인 화면이 열리면 아래 **2. 세일즈맵에 로그인하기**로 이어서 진행하세요.
 
