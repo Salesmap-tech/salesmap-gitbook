@@ -373,14 +373,16 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
   - 시작 단계(`startStep`, 기본값 1)와 시간대를 포함한 시작 시각(`startDate`)을 지정할 수 있습니다. `targetCount`는 제외될 레코드도 포함합니다. 중복 등록이나 연락처 누락 등으로 제외된 전체 수는 `excludedCount`, 사유는 `excluded`에서 최대 100건까지 확인할 수 있습니다. 숫자로 반환된 `acceptedCount`는 비동기 **접수 건수**로, 등록 완료나 발송 성공을 뜻하지 않습니다. 첫 단계가 즉시 실행되면 메시지가 발송될 수 있습니다.
   - **접수 시 변수 확인:** 시작 단계부터 이후 단계가 사용하는 이메일·문자 템플릿에 유효하지 않은 변수가 있으면 `UNKNOWN_VARIABLE`로 거절하고 등록하지 않습니다. 오류 메시지가 가리키는 단계의 템플릿을 고친 뒤 다시 요청하세요.
 - **조회:** 김민수 고객처럼 **레코드 한 건**을 기준으로 보려면 `salesmap-list-sequence-enroll`에 객체(`object`)와 레코드(`record`)를 지정합니다. ‘미팅 후속 안내’처럼 **시퀀스 한 개**를 기준으로 보려면 `salesmap-list-enrollments-by-sequence`에 시퀀스(`sequence`)의 전체 이름이나 ID를 지정합니다. 시퀀스별 목록의 고객 참조는 `enrollments[].people`로 반환됩니다(기존 `customer`를 대체). 레코드별 목록의 `enrollments[].sequence.id` 또는 시퀀스별 목록의 `sequence.id`는 **시퀀스 ID**이고, 두 목록의 `enrollments[].id`는 **등록 ID**입니다. 등록별 발송 이력은 `salesmap-list-sequence-enrollment-timeline`에 등록 ID를 지정해 조회합니다. 발송 기록은 배달 성공을 뜻하지 않습니다.
-  - **등록 자체의 조건:** `status`와 `detailStatus`는 응답과 같은 영문 값을 배열로 받습니다(예: `status: ["inProgress"]`). 각 배열 안에서는 하나만 일치해도 되지만, 별도로 지정한 조건은 모두 충족해야 합니다. `startDate`와 `endDate`는 단계의 실행 시각이 아니라 **등록 시각**의 시작·종료 경계입니다. UTC ISO 8601(`Z`)로 보내며 양쪽 경계값을 포함합니다.
-  - **연결 레코드 조건:** `people`·`deal`·`lead`에 각 객체의 `salesmap-search-objects` 필터 문법을 사용합니다. 필드는 `{name}` 또는 `{id}`로 지정하고, 조건을 모두 충족하려면 `all`, 조건 그룹 중 하나를 충족하려면 `any`를 사용합니다. 할 일 전용 `my-overdue` 프리셋은 단독으로도, 조건 그룹 안에서도 사용할 수 없습니다. 볼 수 있는 연결 레코드만 일치하며, `deal` 또는 `lead` 조건을 지정하면 해당 연결이 없는 등록은 제외됩니다.
+  - **삭제 후 이력:** 삭제된 레코드 자체가 아닌 시퀀스를 기준으로 조회하세요. 시퀀스와 남아 있는 연결 레코드의 조회 권한이 있으면 등록 이력을 볼 수 있습니다. 삭제된 연결의 `people`·`deal`·`lead` 참조는 `null`입니다. `peopleDeletedAt`·`dealDeletedAt`·`leadDeletedAt`에는 각각 기록된 삭제 시각(UTC ISO 8601)이 들어가며, 기록이 없으면 `null`입니다. 등록 ID로 타임라인을 조회하면 고객 삭제 전에 보존된 이메일 열람·링크 클릭도 이메일 조회 권한 범위에서 확인할 수 있습니다.
+  - **등록 자체의 조건:** `status`와 `detailStatus`는 응답과 같은 영문 값을 배열로 받습니다(예: `status: ["inProgress"]`). 삭제로 중단된 등록은 `status: ["stopped"]`로, 삭제 사유는 `detailStatus`의 `peopleDeleted`·`dealDeleted`·`leadDeleted`로 좁힐 수 있습니다. 각 배열 안에서는 하나만 일치해도 되지만, 별도로 지정한 조건은 모두 충족해야 합니다. `startDate`와 `endDate`는 단계의 실행 시각이 아니라 **등록 시각**의 시작·종료 경계입니다. UTC ISO 8601(`Z`)로 보내며 양쪽 경계값을 포함합니다.
+  - **연결 레코드 조건:** `people`·`deal`·`lead`에 각 객체의 `salesmap-search-objects` 필터 문법을 사용합니다. 필드는 `{name}` 또는 `{id}`로 지정하고, 조건을 모두 충족하려면 `all`, 조건 그룹 중 하나를 충족하려면 `any`를 사용합니다. 할 일 전용 `my-overdue` 프리셋은 단독으로도, 조건 그룹 안에서도 사용할 수 없습니다. 볼 수 있는 연결 레코드만 일치하며, 조건을 건 객체의 연결이 삭제되었거나 없으면 해당 등록은 제외됩니다.
   - **이어보기:** 목록은 50개씩 반환됩니다. `nextCursor`를 `cursor`에 넣고 시퀀스 지정 방식과 조건을 첫 요청과 동일하게 유지하세요. 처음 해석한 필드·값 참조와 상대 날짜의 기준 시각을 유지하지만, 권한은 다시 확인하며 결과 전체가 고정되지는 않습니다. `LIMIT_EXCEEDED`로 이어보기 커서를 받을 수 없으면 이름 조건을 줄이거나 참조 ID를 사용해 첫 페이지부터 조회하세요.
   - **기존 호출 전환:** `conditionList`(`association` 포함)는 더 이상 지원하지 않습니다. 위 입력 형식으로 바꾸고 기존 커서는 재사용하지 말고 첫 페이지부터 조회하세요. 이전에 서로 다른 종류의 조건을 하나의 OR로 묶었다면, 새 입력에서는 해당 조건을 별도 조회해야 합니다.
 - **상태 변경:** `salesmap-update-sequence-enroll`에 시퀀스 ID(`sequenceId`)와 같은 시퀀스에 속한 등록 ID 배열(`enrollmentIds`, 최대 100건)을 전달합니다. `status`에는 조회 응답과 같은 영문 값 중 **바꿀 상태 하나**를 지정합니다.
-  - `pause`(중단): 진행 중인 등록에 적용됩니다.
-  - `inProgress`(재개): 수동 중단 또는 오류로 멈춘 등록에 적용됩니다. `startDate`는 오류로 멈춘 등록을 재개할 때만 지정할 수 있으며, 과거가 아닌 시각을 시간대가 포함된 ISO 8601 형식으로 전달합니다.
-  - `complete`(완료): 진행 중이거나 중단된 등록에 적용됩니다. 완료할 때만 `detailStatus`를 지정할 수 있으며, `manual`(수동 완료, 생략 시 기본값) 또는 `meetingScheduled`(미팅 성사)를 받습니다. ‘미팅 성사 시 중단’ 설정이 꺼져 있으면 `meetingScheduled`는 진행 중인 등록의 상세 상태만 바꾸고 완료하지 않습니다.
+  - `pause`(일시 정지): 진행 중인 등록에 적용됩니다.
+  - `inProgress`(재개): 수동으로 일시 정지했거나 오류로 멈춘 등록에 적용됩니다. `startDate`는 오류로 멈춘 등록을 재개할 때만 지정할 수 있으며, 과거가 아닌 시각을 시간대가 포함된 ISO 8601 형식으로 전달합니다.
+  - `complete`(완료): 진행 중이거나 일시 정지된 등록에 적용됩니다. 완료할 때만 `detailStatus`를 지정할 수 있으며, `manual`(수동 완료, 생략 시 기본값) 또는 `meetingScheduled`(미팅 성사)를 받습니다. ‘미팅 성사 시 중단’ 설정이 꺼져 있으면 `meetingScheduled`는 진행 중인 등록의 상세 상태만 바꾸고 완료하지 않습니다.
+  - `stopped`는 레코드 삭제로 중단된 등록의 조회 상태입니다. 상태 변경 요청에 지정할 수 없으며, 중단된 등록은 재개하거나 완료로 바꿀 수 없습니다.
   - **기존 호출 전환:** `status`의 `중단(수동)`은 `pause`, `진행 중(재개)`는 `inProgress`, `완료(수동)`은 `complete`로 바꾸세요. `완료(미팅 성사)`는 `status: "complete"`와 `detailStatus: "meetingScheduled"`로 나눠 전달합니다.
   - `updatedCount`와 `excluded`로 처리 결과를 확인하세요. 재개하면 남은 메시지가 발송될 수 있고, 완료하면 연결된 워크플로가 실행될 수 있습니다.
 - **해제:** `salesmap-delete-sequence-enroll`에 `sequenceId`와 같은 시퀀스의 등록 ID 배열 `enrollmentIds`를 전달합니다. 한 건도 배열로 지정하며 최대 100건을 해제할 수 있습니다. `disenrolledCount`는 해제된 등록 수입니다. 해제는 되돌릴 수 없으며, 원본 레코드나 이미 발송한 메시지는 삭제하지 않습니다. 대기 중인 단계는 취소될 수 있지만 이미 시작한 단계는 끝날 수 있습니다.
@@ -388,6 +390,8 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 등록·상태 변경·해제에는 MCP 연결의 ‘조회 및 변경’ 동의, 시퀀스 조회·수정 권한과 대상 레코드 조회 권한이 필요합니다. 상태 변경·해제 요청에 다른 시퀀스의 등록이나 접근할 수 없는 등록이 섞이면 전체 요청이 거절됩니다. 결과가 `OUTCOME_UNKNOWN`이면 등록 목록에서 같은 대상이나 등록 ID를 다시 조회하고, 쓰기 요청을 자동으로 반복하지 마세요.
 
 기존 호출을 직접 사용하는 경우 `salesmap-list-sequence-enrollments`는 `salesmap-list-sequence-enroll`로 바꾸세요. 기존 해제 도구(`salesmap-batch-delete-sequence-enrollments`, 더 이전의 `salesmap-batch-disenroll-sequence`)는 `salesmap-delete-sequence-enroll`로 바꾸세요.
+
+시퀀스에 등록된 고객·딜·리드도 다른 삭제 제한이 없다면 `salesmap-delete-object`로 삭제를 요청할 수 있습니다. 삭제가 실행되면 진행 중·일시 정지·실패 등록은 `stopped`로 전환되어 남은 단계가 실행되지 않습니다. 이미 시작된 발송은 끝날 수 있으며, 등록·단계 이력과 기존 완료 사유는 보존됩니다. 딜·리드에 연결된 고객이나 고객·딜·리드가 연결된 회사는 여전히 `DELETION_BLOCKED`로 제외됩니다. 접수는 삭제 완료가 아니므로 `operationId`로 `salesmap-get-delete-operation`을 호출해 결과를 확인하세요.
 
 ### 시퀀스 만들기·수정·삭제
 
@@ -493,8 +497,8 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-get-quotes` | 딜·리드에 연결된 견적과 구성 상품 조회. 견적 본체·견적 품목의 추가 필드를 구분해 선택하고 각각의 필드 선택 오류 확인 가능 |
 | `salesmap-list-sequences` | 시퀀스의 이름·설명·상태·담당자·폴더 등 조회. 폴더는 ID와 이름을 반환하며, 시퀀스 한 건을 지정하면 단계 ID·순서·유형도 반환. 대상 등록·자동화 실행은 하지 않음 |
 | `salesmap-list-sequence-enroll` | 레코드 기준: 고객·딜·리드 중 한 건을 지정해 시퀀스 등록 내역과 상태 조회 |
-| `salesmap-list-enrollments-by-sequence` | 시퀀스 기준: `status`·`detailStatus`, 등록 시각 범위(`startDate`·`endDate`), 연결 레코드 필드 조건(`people`·`deal`·`lead`, 할 일 프리셋 제외)으로 등록 목록 조회. 고객 참조는 `people`로 반환 |
-| `salesmap-list-sequence-enrollment-timeline` | 등록 ID로 현재 등록 상태와 볼 수 있는 발송·반응 이력 조회 |
+| `salesmap-list-enrollments-by-sequence` | 시퀀스 기준: `status`·`detailStatus`, 등록 시각 범위(`startDate`·`endDate`), 연결 레코드 필드 조건(`people`·`deal`·`lead`, 할 일 프리셋 제외)으로 등록 목록 조회. 삭제된 연결의 참조는 `null`이며, 기록된 삭제 시각을 함께 반환 |
+| `salesmap-list-sequence-enrollment-timeline` | 등록 ID로 현재 상태와 조회 가능한 발송·반응 이력 확인. 고객 삭제 후에도 보존된 이메일 열람·링크 클릭 조회 가능 |
 | `salesmap-list-webforms` | 웹폼 목록과 기본 정보 조회 |
 | `salesmap-list-senders` | 이메일·문자·알림톡의 발신 목록과 상태를 유형별로 조회. 발송은 하지 않음 |
 
@@ -522,7 +526,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-create-property` | 한 객체에 일반·계산 필드를 최대 10개 생성. 노트에 필드 추가, 관계 필드 생성, 기존 필드 변경은 지원하지 않음 |
 | `salesmap-batch-update-objects` | 딜·리드·고객·회사·상품·커스텀 객체에 동일한 필드 변경을 일괄 접수. 대상 필드·관계가 지원하는 모드로 교체하거나 복수 값을 추가. 할 일·노트·견적 수정은 지원하지 않음 |
 | `salesmap-get-update-operation` | 접수한 일괄 수정의 진행 상태와 처리 결과 확인 |
-| `salesmap-delete-object` | 딜·리드 한 건 삭제 |
+| `salesmap-delete-object` | 딜·리드·고객·회사·커스텀 객체의 레코드 삭제 접수. 시퀀스 등록만으로는 딜·리드·고객을 삭제 대상에서 제외하지 않음 |
 | `salesmap-create-sequence-enroll` | 레코드 목록·수동 그룹·필드 조건(할 일 프리셋 제외)으로 대상을 지정하고, 대상과 제외 사유를 미리보기로 확인한 뒤 시퀀스에 등록 접수 |
 | `salesmap-update-sequence-enroll` | 같은 시퀀스의 등록을 `pause`·`inProgress`·`complete`로 변경. 완료 사유는 `detailStatus`로 지정 |
 | `salesmap-delete-sequence-enroll` | 지정한 시퀀스의 등록을 ID로 일괄 해제. 연결된 레코드는 삭제하지 않음 |

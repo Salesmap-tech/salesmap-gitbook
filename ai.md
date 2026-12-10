@@ -1407,11 +1407,10 @@ body 불필요 (dealId는 path로만 전달).
 |------|---------|--------|------|
 | 400 | Bad Request | `Deal이 존재하지 않습니다. dealId를 확인해주세요.` | 존재하지 않는 dealId (path-id 경로) |
 | 400 | Bad Request | `딜을 찾을 수 없습니다.` | path 없는 `/v2/deal/delete` 경로 사용 시(빈 body) |
-| 400 | Bad Request | `시퀀스에 딜이 등록되어 있습니다.` | 딜이 시퀀스에 등록(enroll)되어 있을 때 |
 | 401 | Unauthorized | `헤더에서 Authorization을 찾을 수 없습니다.` | 인증 없음 |
 | 429 / 500 | — | — | 레이트리밋 / 서버 오류 |
 
-> **참고:** 시퀀스에 등록(enroll)되어 있는 딜은 삭제할 수 없습니다(`400` `시퀀스에 딜이 등록되어 있습니다.`). 먼저 해당 딜을 시퀀스에서 제외한 뒤 삭제하세요.
+> **참고:** 시퀀스에 등록된 딜도 등록 해제 없이 삭제할 수 있습니다. 진행 중·일시 정지·실패 등록은 재개할 수 없는 중단 상태로 바뀌며 등록 및 단계 이력과 기존 완료 사유는 유지됩니다. 이미 시작된 발송은 끝날 수 있습니다.
 
 
 ---
@@ -1775,7 +1774,7 @@ body 불필요 (leadId는 path로 전달).
 
 > **참고:** 리드 삭제는 `/delete` 하위 경로에 `POST`로 요청합니다(`DELETE` 메서드 아님). 존재하지 않는 리드를 삭제하면 `400 Bad Request`를 반환합니다.
 >
-> 시퀀스에 등록(enroll)되어 있는 리드는 삭제할 수 없습니다. 먼저 해당 리드를 시퀀스에서 제외한 뒤 삭제하세요.
+> 시퀀스에 등록된 리드도 등록 해제 없이 삭제할 수 있습니다. 진행 중·일시 정지·실패 등록은 재개할 수 없는 중단 상태로 바뀌며 등록 및 단계 이력과 기존 완료 사유는 유지됩니다. 이미 시작된 발송은 끝날 수 있습니다.
 
 
 ---
@@ -3154,6 +3153,8 @@ curl -X POST -H "Authorization: Bearer <token>" -F "file=@/path/to/contract.pdf"
 
 목록 키 이름은 `sequenceEnrollmentList`입니다. 존재하지 않는 `sequenceId`를 조회하면 `200 OK`와 빈 배열을 반환합니다. 각 등록 레코드는 **`_id`(enrollId)**, `peopleId`, `createdAt`을 포함하며, `_id` 값을 타임라인 조회에 사용합니다.
 
+연결된 고객을 삭제해도 등록은 남습니다. 이때 `peopleId`는 `null`이므로, 타임라인을 조회하려면 등록의 `_id`를 사용하세요.
+
 ```json
 { "success": true, "data": { "sequenceEnrollmentList": [ { "_id": "...", "peopleId": "...", "createdAt": "..." } ] } }
 ```
@@ -3171,21 +3172,20 @@ curl -X POST -H "Authorization: Bearer <token>" -F "file=@/path/to/contract.pdf"
 
 #### GET /v2/sequence/enrollment/{enrollId}/timeline — 등록 타임라인 조회
 
-등록(enrollment)의 진행 타임라인을 조회합니다.
+등록(enrollment)의 이메일 타임라인을 조회합니다. 연결된 고객을 삭제한 뒤에도 보존된 이메일 열람(`emailOpen`)과 링크 클릭(`emailLinkClick`) 이력을 등록 ID로 조회할 수 있습니다.
 
 **요청 파라미터**
 
 | 이름 | 위치 | 타입 | 필수 | 설명 |
 |------|------|------|:--:|------|
 | `enrollId` | path | string | 필수 | 등록 id. `…/enrollment` 목록 레코드의 **`_id`**. |
-| `cursor` | query | string | | 페이지네이션 (exclusive) |
 
 **응답** `200 OK`
 
-`data.timelineList`는 타임라인 항목 배열이며, `data.nextCursor`로 다음 페이지를 조회합니다.
+`data.timeline`은 타임라인 항목 배열입니다. 이 엔드포인트는 페이지네이션을 제공하지 않습니다.
 
 ```json
-{ "success": true, "data": { "timelineList": [], "nextCursor": "..." } }
+{ "success": true, "data": { "timeline": [] } }
 ```
 
 > **참고:** 존재하지 않는 `enrollId`는 `400 Bad Request` `sequenceEnroll이 존재하지 않습니다.`를 반환합니다. 아직 실행된 스텝이 없는 등록은 `400 Bad Request` `sequenceEnrollStep이 존재하지 않습니다.`를 반환할 수 있습니다(타임라인 항목은 스텝이 실행된 뒤 채워짐).
@@ -3837,8 +3837,8 @@ app.post('/webhook/salesmap', (req, res) => {
 
 | 리소스 | 삭제 | 방법 / 비고 |
 |---|:--:|---|
-| 딜 | ✅ | `POST /v2/deal/{dealId}/delete` (body 없음). 시퀀스에 등록된 딜은 불가(`시퀀스에 딜이 등록되어 있습니다.`) |
-| 리드 | ✅ | `POST /v2/lead/{leadId}/delete` (body 없음) |
+| 딜 | ✅ | `POST /v2/deal/{dealId}/delete` (body 없음). 시퀀스 등록 해제 없이 삭제 가능 |
+| 리드 | ✅ | `POST /v2/lead/{leadId}/delete` (body 없음). 시퀀스 등록 해제 없이 삭제 가능 |
 | 고객 / 회사 / 커스텀 오브젝트 | ❌ | `POST /v2/{resource}/delete` 라우트는 존재하나 body 형식이 공개되지 않아 사용 불가 → GUI에서만 삭제 |
 | 필드 | ❌ | `DELETE /v2/field/{id}` → 405. GUI에서만 |
 | 파일 | ✅ | `POST /v2/file/{fileId}/delete` (body 없음) → `{ "success": true }` |
