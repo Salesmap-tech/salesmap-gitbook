@@ -53,6 +53,10 @@ Claude 앱 왼쪽의 **플러그인**을 누르고 검색창에 `salesmap`을 �
 
 <figure><img src="../.gitbook/assets/mcp-claude-app-search.png" alt="Claude 앱에서 1 플러그인 메뉴, 2 salesmap 검색창, 3 추가할 수 있는 항목의 Salesmap 커넥터를 빨간 테두리로 표시. 개인 스킬과 대화 목록은 가림 처리"></figure>
 
+Salesmap 상세 화면 오른쪽 위의 **추가**를 누릅니다.
+
+<figure><img src="../.gitbook/assets/mcp-claude-app-add.png" alt="Claude의 Salesmap 상세 화면에서 오른쪽 위 추가 버튼을 빨간 테두리로 표시. 개인 대화 목록은 가림 처리"></figure>
+
 세일즈맵 로그인 화면이 열리면 아래 **2. 세일즈맵에 로그인하기**로 이어서 진행하세요.
 
 같은 Claude 계정으로 로그인한 Claude Code CLI에서도 사용할 수 있습니다. `/mcp`를 입력해 Salesmap 연결을 확인하세요.
