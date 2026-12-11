@@ -381,7 +381,7 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 >
 > ‘미팅 후속 안내’ 시퀀스에서 12월에 등록한 고객 중 담당자가 김민수이고 아직 진행 중인 등록만 보여줘.
 >
-> 그 시퀀스에서 김민수의 등록 상태를 확인하고, 진행 중인 등록 한 건을 중단해줘.
+> ‘미팅 후속 안내’ 시퀀스에서 김민수의 등록 상태를 확인하고, 진행 중인 등록 한 건을 일시 정지해줘.
 
 - **등록:** `salesmap-create-sequence-enroll`에 시퀀스의 전체 이름 또는 ID와 객체 한 종류(고객·딜·리드)를 지정합니다. 대상은 레코드 목록(`records`), 고객·리드의 수동 그룹(`group`), 또는 `salesmap-search-objects`와 같은 필드 조건(`filter`) 중 하나로 지정하세요. 할 일 전용 `my-overdue` 프리셋은 단독으로도, 조건 그룹 안에서도 사용할 수 없습니다.
   - `records`에는 전체 이름 또는 ID로 최대 100건을 지정합니다. 동명이면 후보 ID를 사용하세요. 없는 레코드나 조회할 수 없는 레코드가 섞이면 전체 요청이 거절됩니다.
@@ -395,16 +395,18 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
   - **연결 레코드 조건:** `people`·`deal`·`lead`에 각 객체의 `salesmap-search-objects` 필터 문법을 사용합니다. 필드는 `{name}` 또는 `{id}`로 지정하고, 조건을 모두 충족하려면 `all`, 조건 그룹 중 하나를 충족하려면 `any`를 사용합니다. 할 일 전용 `my-overdue` 프리셋은 단독으로도, 조건 그룹 안에서도 사용할 수 없습니다. 볼 수 있는 연결 레코드만 일치하며, 조건을 건 객체의 연결이 삭제되었거나 없으면 해당 등록은 제외됩니다.
   - **이어보기:** 목록은 50개씩 반환됩니다. `nextCursor`를 `cursor`에 넣고 시퀀스 지정 방식과 조건을 첫 요청과 동일하게 유지하세요. 처음 해석한 필드·값 참조와 상대 날짜의 기준 시각을 유지하지만, 권한은 다시 확인하며 결과 전체가 고정되지는 않습니다. `LIMIT_EXCEEDED`로 이어보기 커서를 받을 수 없으면 이름 조건을 줄이거나 참조 ID를 사용해 첫 페이지부터 조회하세요.
   - **기존 호출 전환:** `conditionList`(`association` 포함)는 더 이상 지원하지 않습니다. 위 입력 형식으로 바꾸고 기존 커서는 재사용하지 말고 첫 페이지부터 조회하세요. 이전에 서로 다른 종류의 조건을 하나의 OR로 묶었다면, 새 입력에서는 해당 조건을 별도 조회해야 합니다.
-- **상태 변경:** `salesmap-update-sequence-enroll`에 시퀀스 ID(`sequenceId`)와 같은 시퀀스에 속한 등록 ID 배열(`enrollmentIds`, 최대 100건)을 전달합니다. `status`에는 조회 응답과 같은 영문 값 중 **바꿀 상태 하나**를 지정합니다.
+- **상태 변경·해제 대상 지정:** `sequence`에 이름(`{"name":"미팅 후속 안내"}`) 또는 시퀀스 ID(`{"id":"시퀀스 ID"}`) 중 하나를 넣습니다. 기존 호출의 `"sequenceId":"시퀀스 ID"`는 `"sequence":{"id":"시퀀스 ID"}`로 바꾸세요. 기존 `sequenceId` 키는 더 이상 지원하지 않습니다. `enrollmentIds`에는 같은 시퀀스에 속한 **등록 ID**(`enrollments[].id`)를 넣습니다. 시퀀스 ID나 고객·딜·리드 ID가 아니며, 한 건도 배열로 전달합니다(최대 100건).
+  - 시퀀스 이름은 현재 워크스페이스에서 대소문자와 앞뒤 공백을 무시하고, 이름 중간의 띄어쓰기는 구분해 일치시킵니다. 동명이면 `AMBIGUOUS_REFERENCE`가 `path: ["sequence"]`, 후보 최대 10개, `hasMoreCandidates`와 함께 반환됩니다. 확인한 후보의 ID로 다시 지정하세요. 시퀀스를 찾지 못하면 `NOT_FOUND_OR_FORBIDDEN`이 반환됩니다.
+- **상태 변경:** `salesmap-update-sequence-enroll`의 `status`에는 조회 응답과 같은 영문 값 중 **바꿀 상태 하나**를 지정합니다.
   - `pause`(일시 정지): 진행 중인 등록에 적용됩니다.
   - `inProgress`(재개): 수동으로 일시 정지했거나 오류로 멈춘 등록에 적용됩니다. `startDate`는 오류로 멈춘 등록을 재개할 때만 지정할 수 있으며, 과거가 아닌 시각을 시간대가 포함된 ISO 8601 형식으로 전달합니다.
-  - `complete`(완료): 진행 중이거나 일시 정지된 등록에 적용됩니다. 완료할 때만 `detailStatus`를 지정할 수 있으며, `manual`(수동 완료, 생략 시 기본값) 또는 `meetingScheduled`(미팅 성사)를 받습니다. ‘미팅 성사 시 중단’ 설정이 꺼져 있으면 `meetingScheduled`는 진행 중인 등록의 상세 상태만 바꾸고 완료하지 않습니다.
+  - `complete`(완료): 진행 중이거나 일시 정지된 등록에 적용됩니다. 완료할 때만 `detailStatus`를 지정할 수 있으며, `manual`(수동 완료, 생략 시 기본값) 또는 `meetingScheduled`(미팅 성사)를 받습니다. ‘미팅 성사 시 중단’ 설정이 꺼져 있으면 `meetingScheduled`는 진행 중인 등록의 상세 상태만 바꾸고 완료하지 않습니다. 이때 일시 정지된 등록은 변경하지 않고 `excluded`에 반환합니다.
   - `stopped`는 레코드 삭제로 중단된 등록의 조회 상태입니다. 상태 변경 요청에 지정할 수 없으며, 중단된 등록은 재개하거나 완료로 바꿀 수 없습니다.
   - **기존 호출 전환:** `status`의 `중단(수동)`은 `pause`, `진행 중(재개)`는 `inProgress`, `완료(수동)`은 `complete`로 바꾸세요. `완료(미팅 성사)`는 `status: "complete"`와 `detailStatus: "meetingScheduled"`로 나눠 전달합니다.
   - `updatedCount`와 `excluded`로 처리 결과를 확인하세요. 재개하면 남은 메시지가 발송될 수 있고, 완료하면 연결된 워크플로가 실행될 수 있습니다.
-- **해제:** `salesmap-delete-sequence-enroll`에 `sequenceId`와 같은 시퀀스의 등록 ID 배열 `enrollmentIds`를 전달합니다. 한 건도 배열로 지정하며 최대 100건을 해제할 수 있습니다. `disenrolledCount`는 해제된 등록 수입니다. 해제는 되돌릴 수 없으며, 원본 레코드나 이미 발송한 메시지는 삭제하지 않습니다. 대기 중인 단계는 취소될 수 있지만 이미 시작한 단계는 끝날 수 있습니다.
+- **해제:** `salesmap-delete-sequence-enroll`에 위와 같은 방식으로 `sequence`와 `enrollmentIds`를 전달합니다. `disenrolledCount`는 해제된 등록 수입니다. 해제는 되돌릴 수 없으며, 원본 레코드나 이미 발송한 메시지는 삭제하지 않습니다. 대기 중인 단계는 취소될 수 있지만 이미 시작한 단계는 끝날 수 있습니다.
 
-등록·상태 변경·해제에는 MCP 연결의 ‘조회 및 변경’ 동의, 시퀀스 조회·수정 권한과 대상 레코드 조회 권한이 필요합니다. 상태 변경·해제 요청에 다른 시퀀스의 등록이나 접근할 수 없는 등록이 섞이면 전체 요청이 거절됩니다. 결과가 `OUTCOME_UNKNOWN`이면 등록 목록에서 같은 대상이나 등록 ID를 다시 조회하고, 쓰기 요청을 자동으로 반복하지 마세요.
+등록·상태 변경·해제에는 MCP 연결의 ‘조회 및 변경’ 동의, 시퀀스 조회·수정 권한과 대상 레코드 조회 권한이 필요합니다. 상태 변경·해제 요청에 다른 시퀀스의 등록이나 접근할 수 없는 등록이 섞이면 실행 전에 전체 요청이 거절됩니다. 결과가 `OUTCOME_UNKNOWN`이면 쓰기 요청을 자동으로 반복하지 마세요. 해제 결과가 불확실하면 `salesmap-list-enrollments-by-sequence`에 같은 `sequence`를 보내고 `nextCursor`가 없을 때까지 조회해 등록 ID가 남아 있는지 확인하세요. 조회할 수 없다면 해제 성공으로 단정하지 마세요. 등록·상태 변경 결과는 등록 목록에서 같은 대상이나 등록 ID를 다시 조회해 확인하세요.
 
 기존 호출을 직접 사용하는 경우 `salesmap-list-sequence-enrollments`는 `salesmap-list-sequence-enroll`로 바꾸세요. 기존 해제 도구(`salesmap-batch-delete-sequence-enrollments`, 더 이전의 `salesmap-batch-disenroll-sequence`)는 `salesmap-delete-sequence-enroll`로 바꾸세요.
 
@@ -552,8 +554,8 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-delete-object` | 딜·리드·고객·회사·커스텀 객체의 레코드를 `records`에 이름 또는 ID로 지정해 삭제 접수. 시퀀스 등록만으로는 삭제 대상에서 제외하지 않음 |
 | `salesmap-get-delete-operation` | `operationId`로 본인이 접수한 레코드·노트 삭제 작업의 진행 상태와 항목별 결과 확인 |
 | `salesmap-create-sequence-enroll` | 레코드 목록·수동 그룹·필드 조건(할 일 프리셋 제외)으로 대상을 지정하고, 대상과 제외 사유를 미리보기로 확인한 뒤 시퀀스에 등록 접수 |
-| `salesmap-update-sequence-enroll` | 같은 시퀀스의 등록을 `pause`·`inProgress`·`complete`로 변경. 완료 사유는 `detailStatus`로 지정 |
-| `salesmap-delete-sequence-enroll` | 지정한 시퀀스의 등록을 ID로 일괄 해제. 연결된 레코드는 삭제하지 않음 |
+| `salesmap-update-sequence-enroll` | 시퀀스를 이름 또는 ID로 지정하고 등록 ID 배열의 상태를 `pause`·`inProgress`·`complete`로 변경. 완료 사유는 `detailStatus`로 지정 |
+| `salesmap-delete-sequence-enroll` | 시퀀스를 이름 또는 ID로 지정하고 등록 ID 배열을 일괄 해제. 연결된 레코드는 삭제하지 않음 |
 
 #### 고객·리드 그룹
 
