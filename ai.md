@@ -11,7 +11,7 @@ description: >-
 
 세일즈맵은 B2B 영업 CRM입니다. 이 문서는 세일즈맵 v2 REST API의 엔드포인트, 요청·응답 형식, 에러를 설명합니다.
 
-> **문서 기준일: 2026-10-15.** 이 레퍼런스는 세일즈맵 개발팀이 API를 개발·수정할 때 갱신되며, 최신본은 <https://docs.salesmap.kr/developers/api-reference/ai#api> 에 게시됩니다.
+> **문서 기준일: 2026-12-11.** 이 레퍼런스는 세일즈맵 개발팀이 API를 개발·수정할 때 갱신되며, 최신본은 <https://docs.salesmap.kr/developers/api-reference/ai#api> 에 게시됩니다.
 > - **AI 에이전트:** 호출 결과(키·값·에러)가 이 문서와 다르면 API가 변경된 것일 수 있습니다. 그 경우 위 최신본을 확인하고, 문서보다 **실제 응답을 우선**하세요.
 > - **To User:** 주기적으로(예: 분기마다) 위 링크에서 변경 사항을 확인해 통합을 갱신하길 권장합니다.
 
@@ -67,6 +67,7 @@ description: >-
 | 고객·회사·딜·리드 생성/수정 | `POST /v2/{type}`, `POST /v2/{type}/{id}` |
 | 커스텀 필드 값 넣기 | 생성/수정 body의 `fieldList` ("필드 값 쓰기" 참조) |
 | 고객을 회사에 연결 / 딜·리드에 고객·회사 연결 | 생성·수정 시 top-level `organizationId`·`peopleId` |
+| 리드와 딜 연결 | `POST /v2/lead/{leadId}/deal/{dealId}` 또는 `POST /v2/deal/{dealId}/lead/{leadId}` (본문 없음) |
 | 복합 조건 검색 | `POST /v2/object/{type}/search` |
 | 연결된 레코드 조회 | `GET /v2/object/{type}/{id}/association/{toType}/primary` 또는 `/custom` |
 | 필드 정의(이름·타입·옵션) 조회 | `GET /v2/field/{type}` |
@@ -373,6 +374,7 @@ GET /v2/people?cursor=<직전 응답의 nextCursor>
 
 **통합 검색 · 연결관계 (Search & Association)**
 - `POST /v2/object/{targetType}/search` — 오브젝트 검색
+- `POST /v2/lead/{leadId}/deal/{dealId}` · `POST /v2/deal/{dealId}/lead/{leadId}` — 리드·딜 연결 추가
 - `GET /v2/object/{targetType}/{targetId}/association/{toTargetType}/primary` — 기본 연결관계 조회
 - `GET /v2/object/{targetType}/{targetId}/association/{toTargetType}/custom` — 커스텀 연결관계 조회
 
@@ -1410,7 +1412,7 @@ body 불필요 (dealId는 path로만 전달).
 | 401 | Unauthorized | `헤더에서 Authorization을 찾을 수 없습니다.` | 인증 없음 |
 | 429 / 500 | — | — | 레이트리밋 / 서버 오류 |
 
-> **참고:** 시퀀스에 등록된 딜도 등록 해제 없이 삭제할 수 있습니다. 진행 중·일시 정지·실패 등록은 재개할 수 없는 중단 상태로 바뀌며 등록 및 단계 이력과 기존 완료 사유는 유지됩니다. 이미 시작된 발송은 끝날 수 있습니다.
+> **참고:** 시퀀스에 등록된 딜도 삭제할 수 있습니다. 시퀀스 등록은 함께 삭제되지 않고 남으며(`GET /v2/sequence/{sequenceId}/enrollment`에 계속 나타남), 이후 단계는 실행되지 않습니다.
 
 
 ---
@@ -1774,7 +1776,7 @@ body 불필요 (leadId는 path로 전달).
 
 > **참고:** 리드 삭제는 `/delete` 하위 경로에 `POST`로 요청합니다(`DELETE` 메서드 아님). 존재하지 않는 리드를 삭제하면 `400 Bad Request`를 반환합니다.
 >
-> 시퀀스에 등록된 리드도 등록 해제 없이 삭제할 수 있습니다. 진행 중·일시 정지·실패 등록은 재개할 수 없는 중단 상태로 바뀌며 등록 및 단계 이력과 기존 완료 사유는 유지됩니다. 이미 시작된 발송은 끝날 수 있습니다.
+> 시퀀스에 등록된 리드도 삭제할 수 있습니다. 시퀀스 등록은 함께 삭제되지 않고 남으며(`GET /v2/sequence/{sequenceId}/enrollment`에 계속 나타남), 이후 단계는 실행되지 않습니다.
 
 
 ---
@@ -2606,6 +2608,61 @@ Content-Type: application/json   # 쓰기(POST)에만
 
 ---
 
+### POST /v2/lead/{leadId}/deal/{dealId} — 리드·딜 연결 추가
+### POST /v2/deal/{dealId}/lead/{leadId} — 리드·딜 연결 추가
+
+이미 존재하는 리드와 딜을 서로 연결합니다. 리드의 `딜 목록`과 딜의 `리드 목록` 양쪽에 연결이 추가됩니다. 두 경로는 path 순서만 다르며 동작은 같습니다. 편한 쪽을 사용합니다.
+
+**요청 파라미터**
+
+요청 본문(body)은 없습니다.
+
+| 이름 | 위치 | 타입 | 필수 | 설명 |
+|------|------|------|------|------|
+| `leadId` | path | string(uuid) | 필수 | 연결할 리드 ID |
+| `dealId` | path | string(uuid) | 필수 | 연결할 딜 ID |
+
+**요청 예시**
+
+```http
+POST /api/v2/lead/{leadId}/deal/{dealId}
+Authorization: Bearer {token}
+```
+
+**응답 `200 OK`**
+
+```json
+{ "success": true, "data": { "leadId": "01a1447f-…", "dealId": "01a1447f-…" } }
+```
+
+| 경로 | 타입 | 설명 |
+|------|------|------|
+| `data.leadId` | string(uuid) | 연결한 리드 ID |
+| `data.dealId` | string(uuid) | 연결한 딜 ID |
+
+동작 규칙:
+- **추가 방식입니다.** 리드에 연결된 기존 딜(또는 딜에 연결된 기존 리드)은 그대로 유지되고 새 연결만 더해집니다. 하나의 리드에 여러 딜을 연결할 수 있습니다. 딜·리드 생성/수정의 `peopleId`·`organizationId`가 기존 값을 **교체**하는 것과 다릅니다.
+- **멱등입니다.** 이미 연결된 리드·딜로 다시 호출해도 `200`과 같은 응답을 반환하며, 변경 이력이나 워크플로를 새로 만들지 않습니다.
+- 리드와 딜은 같은 워크스페이스(토큰의 워크스페이스)에 속해야 하며, 연결관계 설정의 연결 개수 제한이 적용됩니다.
+- 응답은 연결이 저장된 뒤 반환되지만, 집계·검색 동기화·워크플로 실행이 끝날 때까지 기다리지는 않습니다.
+
+> **참고(연결 확인):** 이 API로 만든 연결은 **custom 연결관계 조회**에 나타납니다. `GET /v2/object/lead/{leadId}/association/deal/custom`은 `{id, label: "딜 목록"}`을 반환합니다. **primary 조회(`.../association/deal/primary`)에는 나타나지 않습니다**(빈 배열). 레코드 상세 조회에서는 리드의 `딜 목록`, 딜의 `리드 목록` 필드(`[{id, name}]`)로 확인할 수 있습니다.
+
+> **참고(연결 해제):** 리드·딜 연결을 해제하는 API는 없습니다.
+
+**에러**
+
+| HTTP | message | reason | 발생 조건 |
+|------|---------|--------|----------|
+| 404 | Not Found | `연결할 리드를 찾을 수 없습니다.` | 존재하지 않는 `leadId` 또는 형식이 잘못된 ID. 리드를 먼저 검사하므로 둘 다 잘못돼도 이 reason을 반환합니다. |
+| 404 | Not Found | `연결할 딜을 찾을 수 없습니다.` | `leadId`는 유효하고 `dealId`가 존재하지 않음 |
+| 401 | Unauthorized | `헤더에서 Authorization을 찾을 수 없습니다.` / `유효하지 않은 토큰입니다.` | 헤더 없음 / 토큰 무효 |
+| 429 | Too Many Requests | | 레이트리밋 초과 |
+
+> **참고:** 이 API는 없는 리소스에 대해 **`404`**를 반환합니다. 대부분의 v2 조회·수정 API가 없는 리소스에 `400`을 반환하는 것과 다르므로, 두 코드를 모두 처리합니다.
+
+---
+
 ### GET /v2/object/{targetType}/{targetId}/association/{toTargetType}/primary — 기본 연결관계 조회
 ### GET /v2/object/{targetType}/{targetId}/association/{toTargetType}/custom — 커스텀 연결관계 조회
 
@@ -2619,6 +2676,7 @@ Content-Type: application/json   # 쓰기(POST)에만
 Primary와 Custom은 허용하는 `toTargetType`이 서로 다릅니다(아래 참고).
 
 > **참고(연결 만들기·교체):** 연결관계 엔드포인트는 **조회 전용**입니다. 레코드를 실제로 연결하려면 **생성/수정 API에서 연결 대상 ID를 전달**합니다.
+> - **리드 ↔ 딜**: 전용 API `POST /v2/lead/{leadId}/deal/{dealId}`(또는 `POST /v2/deal/{dealId}/lead/{leadId}`)로 연결합니다(추가 방식, 위 섹션 참조). 결과는 custom 조회에 label `딜 목록`으로 나타납니다.
 > - **딜·리드 ↔ 고객/회사**: 생성/수정 시 top-level `peopleId`·`organizationId`를 보냅니다. 이미 연결이 있으면 **새 값으로 교체**되며(추가가 아님), 같은 값이면 변화가 없습니다. 연결 결과는 평탄 레코드 필드가 아니라 `.../association/{toTargetType}/primary`로 조회합니다.
 > - **고객 ↔ 회사**: 고객 수정 시 `organizationId`를 보내면 기존 회사 연결을 **덮어씁니다(교체)**.
 > - 그 밖의 관계는 `fieldList`의 관계 키(`peopleValueId`, `organizationValueId` 등 — "필드 값 쓰기" 참조)로 설정합니다.
@@ -2991,7 +3049,7 @@ curl -X POST -H "Authorization: Bearer <token>" -F "file=@/path/to/contract.pdf"
 | `createdAt` | string(ISO8601) | 생성 시각 |
 | `owner` | {id,name} | 소유자 |
 
-> **참고:** 단건 응답에 **연결 레코드 정보가 없습니다** — 어느 딜·리드·고객의 녹음인지 이 응답만으로는 알 수 없습니다(활동 조회의 부모 id로 역추적). 없는 id는 `404` `녹음을 찾을 수 없습니다.`
+> **참고:** 단건 응답에 **연결 레코드 정보가 없습니다** — 어느 딜·리드·고객의 녹음인지 이 응답만으로는 알 수 없습니다(활동 조회의 부모 id로 역추적). 없는 id와 UUID 형식이 아닌 id는 모두 `404` `녹음을 찾을 수 없습니다.`
 
 ---
 
@@ -3023,7 +3081,7 @@ curl -X POST -H "Authorization: Bearer <token>" -F "file=@/path/to/contract.pdf"
 | `recordingTranscript.transcriptSegmentList[].confidence` | number | 신뢰도(0~1) |
 | `recordingTranscript.speakerInfoList[]` | {speakerId, label} | 화자 정보 |
 
-> **참고:** 전사는 **전체를 한 번에 반환**하며 상한·페이지네이션이 없습니다(실측: 약 82분 통화 = 세그먼트 705개·화자 5명·약 100KB). 응답 크기를 고려해 호출하세요. 없는 id는 `404`.
+> **참고:** 전사는 **전체를 한 번에 반환**하며 상한·페이지네이션이 없습니다(실측: 약 82분 통화 = 세그먼트 705개·화자 5명·약 100KB). 응답 크기를 고려해 호출하세요. 없는 id와 UUID 형식이 아닌 id는 모두 `404` `녹음을 찾을 수 없습니다.`
 
 ---
 
@@ -3153,7 +3211,8 @@ curl -X POST -H "Authorization: Bearer <token>" -F "file=@/path/to/contract.pdf"
 
 목록 키 이름은 `sequenceEnrollmentList`입니다. 존재하지 않는 `sequenceId`를 조회하면 `200 OK`와 빈 배열을 반환합니다. 각 등록 레코드는 **`_id`(enrollId)**, `peopleId`, `createdAt`을 포함하며, `_id` 값을 타임라인 조회에 사용합니다.
 
-연결된 고객을 삭제해도 등록은 남습니다. 이때 `peopleId`는 `null`이므로, 타임라인을 조회하려면 등록의 `_id`를 사용하세요.
+- `peopleId`는 연결된 고객이 삭제되면 `null`일 수 있습니다.
+- 연결된 딜·리드가 삭제된 등록도 목록에 남으며, 등록 `_id`로 타임라인(이메일 열람·클릭 등 이력)을 계속 조회할 수 있습니다.
 
 ```json
 { "success": true, "data": { "sequenceEnrollmentList": [ { "_id": "...", "peopleId": "...", "createdAt": "..." } ] } }
@@ -3172,29 +3231,32 @@ curl -X POST -H "Authorization: Bearer <token>" -F "file=@/path/to/contract.pdf"
 
 #### GET /v2/sequence/enrollment/{enrollId}/timeline — 등록 타임라인 조회
 
-등록(enrollment)의 이메일 타임라인을 조회합니다. 연결된 고객을 삭제한 뒤에도 보존된 이메일 열람(`emailOpen`)과 링크 클릭(`emailLinkClick`) 이력을 등록 ID로 조회할 수 있습니다.
+등록(enrollment)의 진행 타임라인을 조회합니다.
 
 **요청 파라미터**
 
 | 이름 | 위치 | 타입 | 필수 | 설명 |
 |------|------|------|:--:|------|
 | `enrollId` | path | string | 필수 | 등록 id. `…/enrollment` 목록 레코드의 **`_id`**. |
+| `cursor` | query | string | | 페이지네이션 (exclusive) |
 
 **응답** `200 OK`
 
-`data.timeline`은 타임라인 항목 배열입니다. 이 엔드포인트는 페이지네이션을 제공하지 않습니다.
+`data.timelineList`는 타임라인 항목 배열이며, `data.nextCursor`로 다음 페이지를 조회합니다.
 
 ```json
-{ "success": true, "data": { "timeline": [] } }
+{ "success": true, "data": { "timelineList": [], "nextCursor": "..." } }
 ```
 
-> **참고:** 존재하지 않는 `enrollId`는 `400 Bad Request` `sequenceEnroll이 존재하지 않습니다.`를 반환합니다. 아직 실행된 스텝이 없는 등록은 `400 Bad Request` `sequenceEnrollStep이 존재하지 않습니다.`를 반환할 수 있습니다(타임라인 항목은 스텝이 실행된 뒤 채워짐).
+> **참고:** 존재하지 않는 `enrollId`는 `400 Bad Request` `sequenceEnroll이 존재하지 않습니다.`를 반환합니다. 아직 실행된 스텝이 없는 등록은 `400 Bad Request` `sequenceEnrollStep이 존재하지 않습니다.`를 반환할 수 있습니다(타임라인 항목은 스텝이 실행된 뒤 채워짐). 이메일 단계가 아직 발송되지 않은 등록은 `400 Bad Request` `sharedEmail이 존재하지 않습니다.`를 반환합니다. `enrollId`가 UUID 형식이 아니면 `400 Bad Request` `Invalid Parameters`입니다.
 
 **에러**
 
 | 코드 | message | reason / 조건 |
 |------|---------|---------------|
 | 400 | Bad Request | 없는 enrollId: `sequenceEnroll이 존재하지 않습니다.` |
+| 400 | Bad Request | 이메일 단계 미발송: `sharedEmail이 존재하지 않습니다.` · 실행된 스텝 없음: `sequenceEnrollStep이 존재하지 않습니다.` |
+| 400 | Bad Request | UUID 형식이 아닌 enrollId: `Invalid Parameters` |
 | 401 | Unauthorized | 인증 실패 |
 | 429 | Too Many Requests | 레이트리밋 초과 |
 | 500 | Internal Server Error | 서버 오류 |
@@ -3837,8 +3899,8 @@ app.post('/webhook/salesmap', (req, res) => {
 
 | 리소스 | 삭제 | 방법 / 비고 |
 |---|:--:|---|
-| 딜 | ✅ | `POST /v2/deal/{dealId}/delete` (body 없음). 시퀀스 등록 해제 없이 삭제 가능 |
-| 리드 | ✅ | `POST /v2/lead/{leadId}/delete` (body 없음). 시퀀스 등록 해제 없이 삭제 가능 |
+| 딜 | ✅ | `POST /v2/deal/{dealId}/delete` (body 없음). 시퀀스에 등록된 딜도 삭제 가능 |
+| 리드 | ✅ | `POST /v2/lead/{leadId}/delete` (body 없음). 시퀀스에 등록된 리드도 삭제 가능 |
 | 고객 / 회사 / 커스텀 오브젝트 | ❌ | `POST /v2/{resource}/delete` 라우트는 존재하나 body 형식이 공개되지 않아 사용 불가 → GUI에서만 삭제 |
 | 필드 | ❌ | `DELETE /v2/field/{id}` → 405. GUI에서만 |
 | 파일 | ✅ | `POST /v2/file/{fileId}/delete` (body 없음) → `{ "success": true }` |
