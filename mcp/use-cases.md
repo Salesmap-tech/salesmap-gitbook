@@ -439,6 +439,7 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
   - `group`·`filter`는 조회할 수 있는 레코드만 대상으로 하며 최대 25,000건을 지원합니다. 대상이 없으면 접수되지 않습니다. 자동 추가 그룹은 `group`으로 지정할 수 없으므로, 해당 조건으로 대상을 고르려면 `filter`를 직접 지정하세요. `filter`의 상대 날짜는 각 요청 시각의 한국 날짜를 기준으로 해석합니다.
   - **미리보기 → 접수:** `records`·`group`·`filter` 모두 첫 요청에서 `expectedCount`를 생략하면 `totalCount`와 제외 건수·사유를 반환하고 등록하지 않습니다(`acceptedCount: null`). 이때 시퀀스 활성 여부나 단계 오류는 확인하지 않습니다. 사용자가 확인하면 같은 입력에 `totalCount`를 `expectedCount`로 넣어 다시 요청하세요. 건수가 달라지면 `COUNT_MISMATCH`로 거절하며, 건수가 같아도 같은 레코드가 유지된다는 보장은 없습니다. 기존에 `records`로 한 번에 접수하던 호출도 이 절차로 바꾸세요.
   - 시작 단계(`startStep`, 기본값 1)와 시간대를 포함한 시작 시각(`startDate`)을 지정할 수 있습니다. 미리보기와 접수 응답의 `totalCount`(이전 `targetCount`)는 제외될 레코드도 포함합니다. 중복 등록이나 연락처 누락 등으로 제외된 전체 수는 `excludedCount`, 사유는 `excluded`에서 최대 100건까지 확인할 수 있습니다. 숫자로 반환된 `acceptedCount`는 비동기 **접수 건수**로, 등록 완료나 발송 성공을 뜻하지 않습니다. 첫 단계가 즉시 실행되면 메시지가 발송될 수 있습니다.
+  - **문자 단계 발신번호:** 문자 단계에는 승인된 발신번호가 필요합니다. 발신번호 상태 변경이나 삭제가 단계 오류에 반영되면, 미리보기가 성공했어도 접수 요청이 `ENROLLMENT_REJECTED`로 거절될 수 있습니다. 문자 단계 오류로 거절되면 등록 작업은 접수되지 않습니다. 해당 단계에 승인된 발신번호를 설정한 뒤 다시 요청하세요.
   - **접수 시 변수 확인:** 시작 단계부터 이후 단계가 사용하는 이메일·문자 템플릿에 유효하지 않은 변수가 있으면 `UNKNOWN_VARIABLE`로 거절하고 등록하지 않습니다. 오류 메시지가 가리키는 단계의 템플릿을 고친 뒤 다시 요청하세요.
 - **조회:** 김민수 고객처럼 **레코드 한 건**을 기준으로 보려면 `salesmap-list-sequence-enroll`에 객체(`object`)와 레코드(`record`)를 지정합니다. ‘미팅 후속 안내’처럼 **시퀀스 한 개**를 기준으로 보려면 `salesmap-list-enrollments-by-sequence`에 시퀀스(`sequence`)의 전체 이름이나 ID를 지정합니다. 시퀀스별 목록의 고객 참조는 `enrollments[].people`로 반환됩니다(기존 `customer`를 대체). 레코드별 목록의 `enrollments[].sequence.id` 또는 시퀀스별 목록의 `sequence.id`는 **시퀀스 ID**이고, 두 목록의 `enrollments[].id`는 **등록 ID**입니다. 등록별 발송 이력은 `salesmap-list-sequence-enrollment-timeline`에 등록 ID를 지정해 조회합니다. 발송 기록은 배달 성공을 뜻하지 않습니다.
   - **알림톡 접수 거부:** 진행 중인 시퀀스에서 발송 공급사가 알림톡 접수를 거부하면 해당 등록은 오류(`status: "error"`)로 종료됩니다. 시퀀스별 목록에서 상세 사유(`detailStatus`)를 확인할 수 있습니다. 접수 거부는 `systemError`로 기록되지만, 우선순위가 높은 기존 사유는 유지될 수 있습니다. 타임라인에 발송 기록이 없다는 것만으로 접수 거부를 판단하지 말고 등록 상태를 확인하세요.
@@ -619,7 +620,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-get-update-operation` | 접수한 일괄 수정의 진행 상태와 처리 결과 확인 |
 | `salesmap-delete-object` | 딜·리드·고객·회사·커스텀 객체의 레코드를 `records`에 이름 또는 ID로 지정해 삭제 접수. 시퀀스 등록만으로는 삭제 대상에서 제외하지 않음 |
 | `salesmap-get-delete-operation` | `operationId`로 본인이 접수한 레코드·노트 삭제 작업의 진행 상태와 항목별 결과 확인 |
-| `salesmap-create-sequence-enroll` | 레코드 목록·수동 그룹·필드 조건(할 일 프리셋 제외)으로 대상을 지정하고, 미리보기의 `totalCount`와 제외 사유를 확인한 뒤 시퀀스에 등록 접수 |
+| `salesmap-create-sequence-enroll` | 레코드 목록·수동 그룹·필드 조건(할 일 프리셋 제외)으로 대상을 지정하고, 미리보기의 `totalCount`와 제외 사유를 확인한 뒤 시퀀스에 등록 접수. 단계 오류가 있으면 접수하지 않음 |
 | `salesmap-update-sequence-enroll` | 시퀀스를 이름 또는 ID로 지정하고 등록 ID 배열의 상태를 `pause`·`inProgress`·`complete`로 변경. 완료 사유는 `detailStatus`로 지정 |
 | `salesmap-delete-sequence-enroll` | 시퀀스를 이름 또는 ID로 지정하고 등록 ID 배열을 일괄 해제. 연결된 레코드는 삭제하지 않음 |
 
