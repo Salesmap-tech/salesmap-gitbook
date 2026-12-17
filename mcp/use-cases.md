@@ -492,11 +492,13 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
   - **이메일 단계 삭제와 예약 발송:** MCP에서 `remove`나 `rewrite`로 이메일 단계를 삭제해도 기존 등록의 예약 발송은 유지됩니다. 원본 메일 단계만 삭제하면 후속 메일 단계는 남지만, 답장 연결이 해제되어 신규 등록 고객에게는 일반 메일로 발송될 수 있습니다. 연결된 후속 메일도 함께 삭제하거나 기존 예약 발송을 중단하려면 **세일즈맵 시퀀스 편집 화면에서 단계를 삭제하세요.** 화면에서 예약 발송을 중단해도 이미 발송을 시작한 메일은 발송될 수 있으며, 이미 발송된 메일은 이력에 남습니다.
   - **단계 추가 위치:** `stepChange`의 `mode`가 `add`일 때 `position`은 0부터 셉니다. `0`은 맨 앞이며, 생략하면 맨 뒤에 추가합니다. `rewrite`에서 `id`를 생략한 항목은 새 단계로 만듭니다.
 - **등록 설정:** 생성·수정 시 `isUnique: true`는 이미 등록한 대상의 재등록을 막습니다. `shouldStopOnEmailReply: true`는 이메일 답장을 받으면, `shouldStopOnMeetingComplete: true`는 미팅이 성사되면 해당 등록을 중단합니다.
-- **삭제:** 이름이나 ID로 시퀀스 한 건을 지정하고 명시적으로 삭제를 요청하세요. 끝나지 않은 등록이 있으면 삭제 요청이 거절됩니다. 응답의 `status: deleted`는 삭제 처리가 접수됐다는 뜻으로, 시퀀스와 단계·등록 정보가 즉시 사라졌음을 보장하지 않습니다. 삭제가 완료되면 되돌릴 수 없습니다. 삭제 대신 비활성화하려면 수정 도구를 사용하세요.
+- **삭제 접수:** 사용자가 명시적으로 삭제를 요청하면 `salesmap-delete-sequence`의 `sequence`에 `{name}` 또는 `{id}`로 시퀀스 한 건을 지정하세요. ‘조회 및 변경’ 동의와 시퀀스 조회·수정 권한이 필요하며, 보기 전용 좌석에서는 요청할 수 없습니다. 단계가 끝나지 않은 등록이 있으면 `HAS_UNDONE_ENROLLMENTS`로 거절되어 작업이 접수되지 않습니다. 해당 등록을 해제하거나 완료한 뒤 다시 요청하세요. 삭제하면 시퀀스와 단계·등록 정보를 되돌릴 수 없습니다. 비활성화만 하려면 수정 도구에서 `isActive: false`를 사용하세요.
+  - **삭제 결과 확인:** 기존 성공 응답의 `status: deleted`는 `status: accepted`로 바뀌었습니다. `accepted`는 삭제 완료가 아니라 접수 성공입니다. 응답의 `operationId`를 `salesmap-get-delete-operation`에 전달하세요. 대기(`pending`)·처리 중(`processing`)에는 `records`가 비어 있습니다. `completed`는 결과 기록이 끝났다는 뜻이므로 `records`에서 시퀀스의 결과를 확인하세요. `deleted`는 삭제 확인, `partial`은 삭제는 확인됐지만 일부 정리·후처리는 미확인, `rejected`는 이 작업에서 삭제하지 않음, `outcome_unknown`은 삭제 여부 미확인입니다. 실행 시 현재 권한과 끝나지 않은 등록을 다시 확인하며, 이때 끝나지 않은 등록이 있으면 `rejected`의 사유가 `DELETION_BLOCKED`로 표시됩니다. 현재 시퀀스 조회 권한이 있는 접수자는 완료 후 7일 동안 결과를 볼 수 있습니다.
+  - **접수나 삭제가 불확실할 때:** 접수 응답이 `OUTCOME_UNKNOWN`이고 `error.operationId`가 있으면 같은 작업을 조회하세요. 결과 조회가 `RESULT_UNAVAILABLE`이면 같은 ID로 조회만 다시 시도하세요. 작업 ID를 받지 못했거나 결과가 `outcome_unknown`이면, 알고 있는 시퀀스 ID를 `salesmap-list-sequences`의 `sequence: {id}`에 지정하거나 세일즈맵 화면에서 확인하세요. 목록에 없거나 조회할 수 없다는 이유만으로 삭제 성공을 단정하지 말고, 삭제를 자동으로 다시 접수하지 마세요.
 - **단계의 템플릿 변수 확인:** 시퀀스를 만들거나 단계를 추가·전체 교체할 때, 요청에 지정한 이메일·문자 템플릿에 유효하지 않은 변수가 있으면 저장하지 않고 `INVALID_INPUT`을 반환합니다. 수정이 성공하면 담당자만 바꾼 경우에도 저장된 시퀀스의 모든 단계에 연결된 이메일·문자 템플릿을 다시 검사합니다. `variableWarnings`에 항목이 있으면 수정은 이미 반영됐으므로 경고의 `step`(1부터)과 `field`·`message`로 고칠 템플릿을 확인하세요. `[]`는 발견된 문제가 없음, `null`은 검사를 완료하지 못했음을 뜻합니다.
 - **담당자:** 생성·수정 요청의 `owner`에 아래 [담당자 지정 방식](#mcp-owner-reference)을 사용하세요. 담당자만 바꿀 때는 대상 시퀀스와 `owner`만 지정하면 됩니다.
 - **폴더:** `salesmap-list-sequences`는 각 시퀀스의 `folder`를 `{id, name}`으로 반환합니다. 폴더가 없거나 확인할 수 없으면 `null`입니다. 생성·수정 시 반환된 폴더 ID를 아래 [폴더 지정 방식](#mcp-folder-reference)에 따라 재사용할 수 있습니다.
-- **결과 확인:** 생성이 `partial`이면 이미 만들어진 시퀀스의 ID를 사용하고 다시 생성하지 마세요. `OUTCOME_UNKNOWN`이면 자동으로 다시 요청하지 마세요. 생성·삭제 결과는 `salesmap-list-sequences`에서 확인하고, 수정 결과는 세일즈맵 시퀀스 화면에서 확인하세요. MCP 단계 조회에는 템플릿·발신자·실행 시점·발송 설정이나 실행 통계가 포함되지 않습니다.
+- **생성·수정 결과 확인:** 생성이 `partial`이면 이미 만들어진 시퀀스의 ID를 사용하고 다시 생성하지 마세요. `OUTCOME_UNKNOWN`이면 자동으로 다시 요청하지 마세요. 생성 결과는 `salesmap-list-sequences`에서 확인하고, 수정 결과는 세일즈맵 시퀀스 화면에서 확인하세요. MCP 단계 조회에는 템플릿·발신자·실행 시점·발송 설정이나 실행 통계가 포함되지 않습니다.
 
 #### 템플릿·시퀀스 담당자 지정 <a href="#mcp-owner-reference" id="mcp-owner-reference"></a>
 
@@ -619,7 +621,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-batch-update-objects` | 딜·리드·고객·회사·상품·커스텀 객체에 동일한 필드 변경을 일괄 접수. 대상 필드·관계가 지원하는 모드로 교체하거나 복수 값을 추가. 할 일·노트·견적 수정은 지원하지 않음 |
 | `salesmap-get-update-operation` | 접수한 일괄 수정의 진행 상태와 처리 결과 확인 |
 | `salesmap-delete-object` | 딜·리드·고객·회사·커스텀 객체의 레코드를 `records`에 이름 또는 ID로 지정해 삭제 접수. 시퀀스 등록만으로는 삭제 대상에서 제외하지 않음 |
-| `salesmap-get-delete-operation` | `operationId`로 본인이 접수한 레코드·노트 삭제 작업의 진행 상태와 항목별 결과 확인 |
+| `salesmap-get-delete-operation` | `operationId`로 본인이 접수한 레코드·노트·시퀀스 삭제 작업의 진행 상태와 항목별 결과 확인 |
 | `salesmap-create-sequence-enroll` | 레코드 목록·수동 그룹·필드 조건(할 일 프리셋 제외)으로 대상을 지정하고, 미리보기의 `totalCount`와 제외 사유를 확인한 뒤 시퀀스에 등록 접수. 단계 오류가 있으면 접수하지 않음 |
 | `salesmap-update-sequence-enroll` | 시퀀스를 이름 또는 ID로 지정하고 등록 ID 배열의 상태를 `pause`·`inProgress`·`complete`로 변경. 완료 사유는 `detailStatus`로 지정 |
 | `salesmap-delete-sequence-enroll` | 시퀀스를 이름 또는 ID로 지정하고 등록 ID 배열을 일괄 해제. 연결된 레코드는 삭제하지 않음 |
@@ -650,7 +652,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | --- | --- |
 | `salesmap-create-sequence` | 이메일·문자·알림톡 단계가 포함된 시퀀스 한 건 생성. `template`은 같은 유형의 이름 또는 ID로 지정. 발신자는 이메일·문자에서 `sender`(이름 또는 ID), 알림톡에서 `senderId`로 지정. 폴더 지정 가능. 이메일·문자 템플릿 변수 검사. 응답에 단계 ID·순서·유형 포함. 기본은 비활성이며 대상 등록이나 발송은 하지 않음 |
 | `salesmap-update-sequence` | 시퀀스 설정 수정(폴더 변경·해제 포함) 또는 단계 추가·삭제·전체 교체. 이메일 단계 삭제는 기존 예약 발송을 취소하지 않음. 추가·교체 시 `template`은 같은 유형의 이름 또는 ID로, 발신자는 이메일·문자에서 `sender`(이름 또는 ID), 알림톡에서 `senderId`로 지정. 입력의 이메일·문자 템플릿 변수를 검증하고, 저장 후 전체 단계의 `variableWarnings` 반환. 조회한 단계 ID를 재사용할 수 있으며 응답에 단계 ID·순서·유형 포함. 비활성화 시 진행 중 등록의 일시정지 여부 지정 가능 |
-| `salesmap-delete-sequence` | 끝나지 않은 등록이 없는 시퀀스 한 건의 삭제를 요청 |
+| `salesmap-delete-sequence` | 이름 또는 ID로 시퀀스 한 건의 삭제를 접수하고, 결과 조회용 `operationId` 반환. 끝나지 않은 등록이 있으면 접수하지 않음 |
 
 #### 피드백
 
