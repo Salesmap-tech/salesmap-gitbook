@@ -276,6 +276,8 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 `salesmap-list-engagements`에서 `types`를 생략하면 해당 객체가 지원하는 모든 유형을 조회합니다. 객체가 지원하지 않는 유형을 지정하면 `INVALID_FILTER` 오류가 반환되며, `error.supportedTypes`에서 지원 유형을 확인할 수 있습니다. 조회할 수 있는 기록이 없어서 결과가 비는 것과는 다릅니다.
 
+자동화 문자 활동은 발송 후 실제 연결된 레코드에서 조회합니다. 시퀀스의 고객 등록에서 보낸 문자가 모든 연결 딜·리드에 표시되는 것은 아닙니다. 문자 활동 연결 설정과 파이프라인 단계 설정을 확인하세요. 딜·리드 대상 워크플로에서 고객 번호로 보낸 문자는 수신 고객의 활동에서도 확인할 수 있습니다.
+
 > 클라우드 전환 프로젝트에 연결된 고객을 찾고, 각 고객의 최근 문서 열람 기록을 보여줘.
 
 문서 열람(`documentView`)은 고객 활동에서만 조회할 수 있습니다. 딜에서 출발한다면 `salesmap-batch-read-objects`로 연결 고객을 찾은 뒤 각 고객의 활동을 조회하세요. 고객 활동은 딜 활동에 자동으로 합쳐지지 않으며, 고객의 열람 기록만으로 해당 딜의 문서를 열었다고 단정할 수 없습니다.
@@ -415,6 +417,7 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 생성·수정·삭제는 이메일과 문자만 지원합니다. ‘조회 및 변경’ 동의와 유형별 수정 권한이 필요하며, 보기 전용 좌석에서는 변경할 수 없습니다. 템플릿을 변경해도 메시지가 발송되지는 않습니다.
 
 - **생성·수정:** 한 요청에서 같은 유형의 템플릿을 최대 20개 처리합니다. 수정할 때는 `templates`의 각 항목에 기존 `id` 대신 `template`으로 대상을 지정하고 바꿀 항목만 보내세요. `template.name`은 기존 이름이고, 같은 항목의 `name`은 변경 후 이름입니다. 이름과 ID가 같은 대상을 가리켜도 중복 지정이면 `INVALID_INPUT`으로 거절되며, 대상 지정이나 다른 입력에 오류가 하나라도 있으면 요청 전체를 처리하지 않습니다. 이미 시퀀스에서 발송이 예약된 메시지에는 제목·본문 변경이 반영되지 않으며, 이메일 미리보기 문구는 예외입니다.
+- **문자 제목·본문 길이:** 제목(`subject`)은 최대 40바이트, 본문(`content`)은 최대 2,000바이트입니다. 한글은 글자당 2바이트이고, `😀`처럼 UTF-16 코드 단위 두 개로 표현되는 문자는 4바이트로 계산합니다. 길이를 초과하면 저장 전에 `INVALID_INPUT`으로 요청 전체를 거절하며, `error.details`에서 길이 초과(`BYTE_LIMIT_EXCEEDED`) 항목을 확인할 수 있습니다. 수정에서 본문을 생략하고 MMS 이미지를 새로 지정하면 저장된 본문으로 이미지 검증을 합니다.
 - **폴더:** 각 `templates` 항목의 `folder`에 아래 [폴더 지정 방식](#mcp-folder-reference)을 사용하세요. 조회한 폴더 ID는 같은 유형의 템플릿에, 담당자 ID는 배정 가능한 경우 `owner`에 재사용할 수 있습니다.
 - **수정 시 변수 확인:** 요청에 보낸 값에 유효하지 않은 변수가 있으면 저장 전에 `INVALID_INPUT`으로 거절합니다. 저장 후에는 요청에서 생략한 값까지 포함해 이메일의 제목·미리보기 문구·본문과 문자의 제목·본문을 다시 검사합니다. `variableWarnings`에 경고가 있어도 수정은 반영된 상태입니다. 경고의 `index`(요청의 `templates` 순서, 0부터)와 `field`·`message`로 문제가 남은 항목을 확인하세요. `[]`는 문제가 발견되지 않았다는 뜻이고, `null`은 검사를 완료하지 못했다는 뜻입니다.
 - **담당자:** 각 `templates` 항목의 `owner`에 아래 [담당자 지정 방식](#mcp-owner-reference)을 사용하세요. 담당자만 바꾸려면 `template`과 `owner`를 지정하세요. 배정할 수 없는 담당자가 한 명이라도 있으면 요청 전체를 거절합니다.
@@ -439,8 +442,11 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 - **등록:** `salesmap-create-sequence-enroll`에 시퀀스의 전체 이름 또는 ID와 객체 한 종류(고객·딜·리드)를 지정합니다. 대상은 레코드 목록(`records`), 고객·리드의 수동 그룹(`group`), 또는 `salesmap-search-objects`와 같은 필드 조건(`filter`) 중 하나로 지정하세요. 할 일 전용 `my-overdue` 프리셋은 단독으로도, 조건 그룹 안에서도 사용할 수 없습니다.
   - `records`에는 전체 이름 또는 ID로 최대 100건을 지정합니다. 동명이면 후보 ID를 사용하세요. 없는 레코드나 조회할 수 없는 레코드가 섞이면 전체 요청이 거절됩니다.
   - `group`·`filter`는 조회할 수 있는 레코드만 대상으로 하며 최대 25,000건을 지원합니다. 대상이 없으면 접수되지 않습니다. 자동 추가 그룹은 `group`으로 지정할 수 없으므로, 해당 조건으로 대상을 고르려면 `filter`를 직접 지정하세요. `filter`의 상대 날짜는 각 요청 시각의 한국 날짜를 기준으로 해석합니다.
-  - **미리보기 → 접수:** `records`·`group`·`filter` 모두 첫 요청에서 `expectedCount`를 생략하면 `totalCount`와 제외 건수·사유를 반환하고 등록하지 않습니다(`acceptedCount: null`). 이때 시퀀스 활성 여부나 단계 오류는 확인하지 않습니다. 사용자가 확인하면 같은 입력에 `totalCount`를 `expectedCount`로 넣어 다시 요청하세요. 건수가 달라지면 `COUNT_MISMATCH`로 거절하며, 건수가 같아도 같은 레코드가 유지된다는 보장은 없습니다. 기존에 `records`로 한 번에 접수하던 호출도 이 절차로 바꾸세요.
-  - 시작 단계(`startStep`, 기본값 1)와 시간대를 포함한 시작 시각(`startDate`)을 지정할 수 있습니다. 미리보기와 접수 응답의 `totalCount`(이전 `targetCount`)는 제외될 레코드도 포함합니다. 중복 등록이나 연락처 누락 등으로 제외된 전체 수는 `excludedCount`, 사유는 `excluded`에서 최대 100건까지 확인할 수 있습니다. 숫자로 반환된 `acceptedCount`는 비동기 **접수 건수**로, 등록 완료나 발송 성공을 뜻하지 않습니다. 첫 단계가 즉시 실행되면 메시지가 발송될 수 있습니다.
+  - **미리보기 → 접수:** `records`·`group`·`filter` 모두 첫 요청에서 `expectedCount`를 생략하면 `totalCount`와 제외 예상 건수(`excludedCount`)를 반환하고 등록하지 않습니다(`acceptedCount: null`). 이때 시퀀스 활성 여부나 단계 오류는 확인하지 않습니다. 사용자가 확인하면 같은 입력에 `totalCount`를 `expectedCount`로 넣어 다시 요청하세요. 건수가 달라지면 `COUNT_MISMATCH`로 거절하며, 건수가 같아도 같은 레코드가 유지된다는 보장은 없습니다. 기존에 `records`로 한 번에 접수하던 호출도 이 절차로 바꾸세요.
+  - 시작 단계(`startStep`, 기본값 1)와 시간대를 포함한 시작 시각(`startDate`)을 지정할 수 있습니다. 미리보기와 접수 응답의 `totalCount`(이전 `targetCount`)는 제외될 레코드도 포함합니다. 실제 접수 응답의 `excludedCount`는 접수에서 제외된 전체 건수입니다. 숫자로 반환된 `acceptedCount`는 비동기 **접수 건수**로, 등록 완료나 발송 성공을 뜻하지 않습니다. 첫 단계가 즉시 실행되면 메시지가 발송될 수 있습니다.
+  - **제외 사유 확인:** 등록 응답에서 기존 `excluded` 배열은 제거되었습니다. `excludedResultId`를 `salesmap-list-sequence-enroll-exclusions`의 `resultId`에 넣으면 중복 등록이나 연락처 누락 등 당시의 제외 사유를 50건씩 확인할 수 있습니다. 미리보기(`mode: "preview"`)와 실제 접수(`mode: "commit"`)는 서로 다른 결과 ID를 사용합니다. 이 목록은 접수 이후의 등록 처리나 발송 결과가 아닙니다.
+  - **이어보기와 조회 권한:** 같은 워크스페이스에서 결과를 만든 사용자만 조회할 수 있습니다. 조회할 때 사용자 활성 상태와 시퀀스·레코드의 현재 조회 권한을 다시 확인합니다. `excludedCount`는 당시 전체 제외 건수이며, `excluded`에는 현재 볼 수 있는 항목만 반환됩니다. 각 항목의 `id`는 고객·딜·리드 레코드 ID이지 등록 ID가 아닙니다. 빈 페이지라도 `nextCursor`가 `null`이 아니면 같은 `resultId`와 직전 `nextCursor`를 `cursor`로 보내 이어보세요.
+  - **보관과 오류:** 결과는 24시간 동안 보관되며, `expiresAt`은 조회해도 연장되지 않습니다. 제외가 0건이면 `excludedResultId`와 `excludedResultError`는 모두 `null`입니다. 목록 보관에 실패하면 ID는 `null`이고 `excludedResultError.code`는 `RESULT_UNAVAILABLE`이지만, 이미 확인된 미리보기나 접수 결과는 바뀌지 않습니다. 목록 조회 자체가 `RESULT_UNAVAILABLE`이면 같은 ID로 조회만 다시 시도할 수 있습니다. 결과가 없거나 만료되었다고 해서 목록을 얻기 위해 등록을 다시 실행하지 마세요.
   - **문자 단계 발신번호:** 문자 단계에는 승인된 발신번호가 필요합니다. 발신번호 상태 변경이나 삭제가 단계 오류에 반영되면, 미리보기가 성공했어도 접수 요청이 `ENROLLMENT_REJECTED`로 거절될 수 있습니다. 문자 단계 오류로 거절되면 등록 작업은 접수되지 않습니다. 해당 단계에 승인된 발신번호를 설정한 뒤 다시 요청하세요.
   - **접수 시 변수 확인:** 시작 단계부터 이후 단계가 사용하는 이메일·문자 템플릿에 유효하지 않은 변수가 있으면 `UNKNOWN_VARIABLE`로 거절하고 등록하지 않습니다. 오류 메시지가 가리키는 단계의 템플릿을 고친 뒤 다시 요청하세요.
 - **조회:** 김민수 고객처럼 **레코드 한 건**을 기준으로 보려면 `salesmap-list-sequence-enroll`에 객체(`object`)와 레코드(`record`)를 지정합니다. ‘미팅 후속 안내’처럼 **시퀀스 한 개**를 기준으로 보려면 `salesmap-list-enrollments-by-sequence`에 시퀀스(`sequence`)의 전체 이름이나 ID를 지정합니다. 시퀀스별 목록의 고객 참조는 `enrollments[].people`로 반환됩니다(기존 `customer`를 대체). 레코드별 목록의 `enrollments[].sequence.id` 또는 시퀀스별 목록의 `sequence.id`는 **시퀀스 ID**이고, 두 목록의 `enrollments[].id`는 **등록 ID**입니다. 등록별 발송 이력은 `salesmap-list-sequence-enrollment-timeline`에 등록 ID를 지정해 조회합니다. 발송 기록은 배달 성공을 뜻하지 않습니다.
@@ -589,6 +595,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-get-quotes` | 딜·리드에 연결된 견적과 구성 상품 조회. 견적 본체·견적 품목의 추가 필드를 구분해 선택하고 각각의 필드 선택 오류 확인 가능 |
 | `salesmap-list-sequences` | 시퀀스의 이름·설명·상태·담당자·폴더 등 조회. 폴더는 ID와 이름을 반환하며, 시퀀스 한 건을 지정하면 단계 ID·순서·유형도 반환. 대상 등록·자동화 실행은 하지 않음 |
 | `salesmap-list-sequence-enroll` | 레코드 기준: 고객·딜·리드 중 한 건을 지정해 시퀀스 등록 내역과 상태 조회 |
+| `salesmap-list-sequence-enroll-exclusions` | 등록 미리보기 또는 실제 접수의 `excludedResultId`로 당시 제외 대상과 사유를 조회. 50건씩 이어보기, 24시간 보관 |
 | `salesmap-list-enrollments-by-sequence` | 시퀀스 기준: `status`·`detailStatus`, 등록 시각 범위(`startDate`·`endDate`), 연결 레코드 필드 조건(`people`·`deal`·`lead`, 할 일 프리셋 제외)으로 등록 목록 조회. 삭제된 연결의 참조는 `null`이며, 기록된 삭제 시각을 함께 반환 |
 | `salesmap-list-sequence-enrollment-timeline` | 등록 ID로 현재 상태와 조회 가능한 발송·반응 이력 확인. 고객 삭제 후에도 보존된 이메일 열람·링크 클릭 조회 가능 |
 | `salesmap-list-webforms` | 웹폼 목록과 기본 정보 조회 |
@@ -624,7 +631,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-get-update-operation` | 접수한 일괄 수정의 진행 상태와 처리 결과 확인 |
 | `salesmap-delete-object` | 딜·리드·고객·회사·커스텀 객체의 레코드를 `records`에 이름 또는 ID로 지정해 삭제 접수. 시퀀스 등록만으로는 삭제 대상에서 제외하지 않음 |
 | `salesmap-get-delete-operation` | `operationId`로 본인이 접수한 레코드·노트·시퀀스 삭제 작업의 진행 상태와 항목별 결과 확인 |
-| `salesmap-create-sequence-enroll` | 레코드 목록·수동 그룹·필드 조건(할 일 프리셋 제외)으로 대상을 지정하고, 미리보기의 `totalCount`와 제외 사유를 확인한 뒤 시퀀스에 등록 접수. 단계 오류가 있으면 접수하지 않음 |
+| `salesmap-create-sequence-enroll` | 레코드 목록·수동 그룹·필드 조건(할 일 프리셋 제외)으로 미리보기 후 시퀀스에 등록 접수. 단계 오류가 있으면 접수하지 않음. 제외 건수는 `excludedCount`, 사유 조회용 ID는 `excludedResultId`로 반환 |
 | `salesmap-update-sequence-enroll` | 시퀀스를 이름 또는 ID로 지정하고 등록 ID 배열의 상태를 `pause`·`inProgress`·`complete`로 변경. 완료 사유는 `detailStatus`로 지정 |
 | `salesmap-delete-sequence-enroll` | 시퀀스를 이름 또는 ID로 지정하고 등록 ID 배열을 일괄 해제. 연결된 레코드는 삭제하지 않음 |
 
@@ -644,8 +651,8 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | 도구 | 할 수 있는 일 |
 | --- | --- |
 | `salesmap-list-templates` | 이메일·문자·알림톡 중 한 유형을 목록으로 조회하거나 `templates`에 이름·ID로 대상을 지정해 조회. 선택한 폴더와 이메일·문자의 담당자는 ID와 이름을 반환 |
-| `salesmap-create-templates` | 같은 유형의 이메일 또는 문자 템플릿 생성. 항목별 이름·본문 필수, 이메일은 제목도 필수. 담당자·폴더를 지정할 수 있고 이메일 첨부·MMS 이미지에는 파일명 또는 ID 사용 가능. 입력 순서대로 ID를 반환하며 목록에 없다고 생성 실패를 단정하지 않음 |
-| `salesmap-update-templates` | 같은 유형의 이메일 또는 문자 템플릿을 항목별 `template`(이름 또는 ID)으로 지정해 요청한 필드만 수정. 폴더 변경·해제 및 파일명·ID로 첨부·MMS 이미지 교체 가능. 저장 후 생략한 필드까지 검사해 `variableWarnings` 반환. 결과가 불명확하면 첨부파일·MMS 이미지는 세일즈맵 화면에서 확인 |
+| `salesmap-create-templates` | 같은 유형의 이메일 또는 문자 템플릿 생성. 항목별 이름·본문 필수, 이메일은 제목도 필수. 담당자·폴더를 지정할 수 있고 이메일 첨부·MMS 이미지에는 파일명 또는 ID 사용 가능. 입력 순서대로 ID를 반환하며 목록에 없다고 생성 실패를 단정하지 않음. 문자 제목·본문은 바이트 제한 적용 |
+| `salesmap-update-templates` | 같은 유형의 이메일 또는 문자 템플릿을 항목별 `template`(이름 또는 ID)으로 지정해 요청한 필드만 수정. 폴더 변경·해제 및 파일명·ID로 첨부·MMS 이미지 교체 가능. 저장 후 생략한 필드까지 검사해 `variableWarnings` 반환. 결과가 불명확하면 첨부파일·MMS 이미지는 세일즈맵 화면에서 확인. 문자 제목·본문은 바이트 제한 적용 |
 | `salesmap-delete-template` | 시퀀스에서 사용하지 않는 이메일 또는 문자 템플릿 한 건을 `template`(이름 또는 ID)으로 지정해 삭제 |
 
 #### 시퀀스 관리

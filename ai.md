@@ -2069,6 +2069,8 @@ Content-Type: application/json          # 쓰기(POST) 시 필수
 
 레코드의 필드 변경 이력을 조회합니다.
 
+커스텀 오브젝트 조회 권한이 있는 사용자가 영구 삭제된 레코드의 `customObjectId`를 지정하면 `200 OK`와 빈 `customObjectHistoryList`, `nextCursor: null`을 반환합니다. 휴지통에 있는 레코드에는 기존 조회 권한이 그대로 적용됩니다.
+
 **요청 파라미터**
 
 | 이름 | 위치 | 타입 | 필수 | 설명 |
@@ -2125,6 +2127,8 @@ Content-Type: application/json          # 쓰기(POST) 시 필수
 ### GET /v2/custom-object/activity — 커스텀 오브젝트 액티비티 조회
 
 레코드의 활동 타임라인(생성·메모·이메일 등)을 조회합니다.
+
+커스텀 오브젝트 조회 권한이 있는 사용자가 영구 삭제된 레코드의 `customObjectId`를 지정하면 `200 OK`와 빈 `customObjectActivityList`를 반환하며, `nextCursor`는 응답에 포함되지 않습니다. 휴지통에 있는 레코드에는 기존 조회 권한이 그대로 적용됩니다.
 
 **요청 파라미터**
 
