@@ -4,6 +4,8 @@
 
 커스텀 오브젝트 레코드의 액티비티 목록을 조회합니다. `types`로 활동 유형을 쉼표로 구분해 필터링할 수 있고, `startDate`와 `endDate`로 활동 발생 기간을 제한할 수 있습니다.
 
+커스텀 오브젝트 레코드가 영구 삭제되면 해당 레코드의 액티비티와 변경 이력(`GET /v2/custom-object/history`)은 조회할 수 없습니다. 두 API에 영구 삭제된 레코드의 `customObjectId`를 지정하면 빈 목록이 아니라 `400 Bad Request`를 반환합니다. `customObjectId` 없이 조회하면 해당 레코드의 기록은 목록에 포함되지 않습니다.
+
 **Headers**
 
 | Name          | Value              |
