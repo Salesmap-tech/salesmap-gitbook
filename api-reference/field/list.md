@@ -8,6 +8,8 @@
 
 응답에는 기본 필드와 커스텀 필드가 함께 포함됩니다. `singleSelect`, `multiSelect` 타입 필드는 선택지 목록인 `optionList`를 함께 반환합니다.
 
+`GET /v2/field/product`에서 `메인 견적 딜`은 `multiDeal`, `메인 견적 리드`는 `multiLead` 타입으로 표시됩니다. 두 필드의 `required`는 `false`이며, 필드 목록에 표시되어도 상품 생성 요청에서 값을 지정할 수는 없습니다. 값은 [상품 목록 조회](../product-quote/productlist.md)에서 확인하세요.
+
 ### Headers
 
 | Name          | Value            |
