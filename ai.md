@@ -520,7 +520,7 @@ GET /v2/people?cursor=<직전 응답의 nextCursor>
 | `fieldList` | array `[{name, <값키>}]` | 선택 | 이메일·전화·담당자 등 나머지 값을 설정. 값 키는 필드 타입에 따라 다릅니다("필드 값 쓰기" 참조) |
 | `memo` | string | 선택 | 이 고객에 텍스트 노트를 생성합니다("노트 / 메모" 섹션 참조). |
 
-> **참고:** OpenAPI에 표기된 top-level `email`·`phone`·`ownerId`는 실제로 저장되지 않습니다. 이메일·전화는 `fieldList`의 `이메일`·`전화`(`stringValue`)로, 담당자는 `담당자`(`userValueId`)로 설정합니다.
+> **참고:** 최상위 `email`·`phone`·`ownerId`는 저장되지 않습니다. 이메일·전화는 `fieldList`의 `이메일`·`전화`(`stringValue`)로, 담당자는 `담당자`(`userValueId`)로 설정합니다.
 
 **요청 예시**
 
@@ -612,7 +612,7 @@ GET /v2/people?cursor=<직전 응답의 nextCursor>
 | `fieldList` | body | array `[{name, <값키>}]` | 선택 | 이메일·전화·담당자 등 나머지 값을 설정. 값 키는 필드 타입에 따라 다릅니다("필드 값 쓰기" 참조) |
 | `memo` | body | string | 선택 | 이 고객에 텍스트 노트를 생성합니다("노트 / 메모" 섹션 참조). |
 
-> **참고:** OpenAPI에 표기된 top-level `email`·`phone`·`ownerId`는 실제로 저장되지 않습니다(무시됨). 생성과 동일하게, 이메일·전화는 `fieldList`의 `이메일`·`전화`(`stringValue`)로, 담당자는 `담당자`(`userValueId`)로 설정합니다.
+> **참고:** 최상위 `email`·`phone`·`ownerId`는 저장되지 않습니다. 생성과 동일하게, 이메일·전화는 `fieldList`의 `이메일`·`전화`(`stringValue`)로, 담당자는 `담당자`(`userValueId`)로 설정합니다.
 
 > **참고:** 모든 body 필드는 선택입니다. 빈 바디 `{}`를 보내면 변경 없이 `200 OK`를 반환합니다.
 
@@ -3123,7 +3123,7 @@ curl -X POST -H "Authorization: Bearer <token>" -F "file=@/path/to/contract.pdf"
 
 레코드 스키마: `{ _id, name, description, createdAt }`.
 
-> **참고:** 시퀀스 ID 키는 `id`가 아니라 **`_id`**입니다(다른 오브젝트의 `id`/`RecordId`와 다름, OpenAPI 스펙과도 다름). 하위 경로의 `{sequenceId}`에는 이 `_id` 값을 넣습니다.
+> **참고:** 시퀀스 ID 키는 다른 오브젝트의 `id`/`RecordId`와 달리 **`_id`**입니다. 하위 경로의 `{sequenceId}`에는 이 `_id` 값을 넣습니다.
 
 **에러**
 
