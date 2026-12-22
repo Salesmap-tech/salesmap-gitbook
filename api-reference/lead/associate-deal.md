@@ -17,7 +17,7 @@
 | Name | Value |
 | --- | --- |
 | Authorization | `Bearer {token}` |
-| Idempotency-Key | 선택. 요청 경로별로 적용되는 멱등성 키 |
+| Idempotency-Key | 선택. 요청 경로별로 적용되는 [중복 실행 방지 키](../api-endpoints.md#idempotency-key) |
 
 ### Path parameters
 

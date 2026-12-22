@@ -17,6 +17,7 @@
 | --- | --- |
 | Content-Type | `application/json` |
 | Authorization | `Bearer <token>` |
+| Idempotency-Key | 선택. [중복 실행 방지 키](api-endpoints.md#idempotency-key) |
 
 ## Body parameters
 
