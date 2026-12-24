@@ -31,7 +31,7 @@
 | `quoteProductList[].fieldList` | array | 견적서 상품의 데이터 필드 |
 
 {% hint style="info" %}
-결제 정보는 상품 유형에 따라 서버에서 검증합니다. 구독형 상품에는 `paymentCount`와 `paymentStartAt`이 모두 필요하고, 일반 상품에는 입력하지 않습니다.
+결제 정보는 상품 유형에 따라 서버에서 검증합니다. 현재 워크스페이스에 있는 상품의 유형이 비어 있으면 일반 상품으로 처리합니다. 일반 상품에는 `paymentCount`와 `paymentStartAt`을 모두 생략하고, 구독형 상품에는 두 값을 모두 입력하세요.
 {% endhint %}
 
 **Request**
