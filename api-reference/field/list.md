@@ -34,8 +34,6 @@ URL의 `{type}`에는 필드를 조회할 대상을 입력합니다.
 | 할 일      | `todo`          |
 | 커스텀 오브젝트 | `custom-object` |
 
-`GET /v2/field/product`는 워크스페이스에 기본 `결제 주기` 필드가 있으면 그 필드도 반환합니다. 타입은 `singleSelect`, `required`는 `false`이고, `optionList`에서 `월`·`연`의 값과 선택지 ID를 확인할 수 있습니다.
-
 ### Response
 
 #### 200
