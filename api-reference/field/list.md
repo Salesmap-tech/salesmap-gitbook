@@ -8,6 +8,8 @@
 
 응답에는 기본 필드와 커스텀 필드가 함께 포함됩니다. `singleSelect`, `multiSelect` 타입 필드는 선택지 목록인 `optionList`를 함께 반환합니다.
 
+`GET /v2/field/product`의 `required`는 워크스페이스에 저장된 필수 설정입니다. 새 워크스페이스의 기본 상품 필드 `유형`은 `required: false`로 설정되며, 기존 워크스페이스의 설정은 이 변경으로 바뀌지 않습니다. [상품 생성](../product-quote/create.md)에서 `유형`을 생략하면 기존과 같이 일반 상품으로 생성됩니다.
+
 ### Headers
 
 | Name          | Value            |

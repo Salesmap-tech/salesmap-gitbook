@@ -99,6 +99,8 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 `salesmap-list-properties`에서 객체를 지정한 다음, 이름의 일부만 알면 `query`로 검색하세요. 전체 이름이나 ID를 알면 `field`에 `{name: "금액"}` 또는 `{id: "필드 ID"}`를 지정해 같은 객체의 필드 하나만 확인할 수 있습니다. 이름을 비교할 때 대소문자와 앞뒤 공백은 무시하지만 이름 안의 띄어쓰기는 구분합니다.
 
+상품의 `유형`을 조회하면 `required`는 워크스페이스에 저장된 설정을 보여줍니다. 새 워크스페이스에서는 기본값이 `false`이며, 기존 워크스페이스의 설정은 바뀌지 않습니다. 이 설정과 별개로 `createObjectRequirement`는 `null`이며, `salesmap-create-object`에서 `유형`을 생략하면 기존과 같이 일반 상품으로 생성됩니다.
+
 `query`와 `field`는 함께 보낼 수 없으며, 둘 다 생략하면 기존처럼 전체 필드 안내를 반환합니다. `query`와 일치하는 필드가 없으면 `properties`는 빈 배열입니다. `field`와 일치하는 필드가 없으면 `NOT_FOUND_OR_FORBIDDEN`, 같은 이름의 필드가 여러 개면 `AMBIGUOUS_REFERENCE`와 후보가 반환됩니다. 이때 원하는 후보의 ID로 다시 지정하세요. `defaultFieldList`는 객체의 기본 반환 필드 ID 목록이므로 필드 안내를 좁혀도 바뀌지 않습니다.
 
 ### 팀·첨부·시퀀스 등 추가 필드 확인
