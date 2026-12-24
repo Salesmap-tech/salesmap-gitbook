@@ -52,7 +52,7 @@
 
 * 파일 크기는 1개당 25MB 이하여야 합니다.
 * 허용된 MIME 타입만 업로드할 수 있습니다: `image/jpeg` `image/png` `image/gif` `image/webp` `application/pdf` `application/zip` doc/docx/xls/xlsx/ppt/pptx `text/plain` `text/csv`
-* 파일 확장자와 MIME 타입이 일치해야 합니다.
+* 파일 확장자와 `file` 파트의 MIME 타입이 일치해야 합니다. 새로 업로드하는 파일에는 검증을 통과한 `file` 파트의 `Content-Type`(예: `application/pdf`)이 저장됩니다. 요청 전체의 `Content-Type`은 기존대로 `multipart/form-data`이며, 별도 폼 필드는 필요하지 않습니다.
 * 빈 파일(0 byte)은 업로드할 수 없습니다.
 * `objectType`과 `objectId`는 반드시 함께 보내야 합니다. 한쪽만 보내면 400 에러가 발생합니다.
 * 존재하지 않거나 다른 워크스페이스에 속한 레코드에는 첨부할 수 없습니다.
