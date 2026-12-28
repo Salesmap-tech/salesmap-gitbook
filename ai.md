@@ -11,7 +11,7 @@ description: >-
 
 세일즈맵은 B2B 영업 CRM입니다. 이 문서는 세일즈맵 v2 REST API의 엔드포인트, 요청·응답 형식, 에러를 설명합니다.
 
-> **문서 기준일: 2026-12-11.** 이 레퍼런스는 세일즈맵 개발팀이 API를 개발·수정할 때 갱신되며, 최신본은 <https://docs.salesmap.kr/developers/api-reference/ai#api> 에 게시됩니다.
+> **문서 기준일: 2026-12-28.** 이 레퍼런스는 세일즈맵 개발팀이 API를 개발·수정할 때 갱신되며, 최신본은 <https://docs.salesmap.kr/developers/api-reference/ai#api> 에 게시됩니다.
 > - **AI 에이전트:** 호출 결과(키·값·에러)가 이 문서와 다르면 API가 변경된 것일 수 있습니다. 그 경우 위 최신본을 확인하고, 문서보다 **실제 응답을 우선**하세요.
 > - **To User:** 주기적으로(예: 분기마다) 위 링크에서 변경 사항을 확인해 통합을 갱신하길 권장합니다.
 
@@ -79,6 +79,7 @@ description: >-
 | 변경 이력 / 활동(타임라인) 조회 | `GET /v2/{type}/history` / `GET /v2/{type}/activity` (활동은 `types`·`startDate`·`endDate` 필터 지원) |
 | 이메일 본문 조회 | `GET /v2/email/{emailId}` (활동의 `emailId`로 제목·수신자·본문 조회) |
 | 녹음 상세 / 전사 조회 | `GET /v2/recording/{recordingId}` / `.../transcript` (활동의 `recordingId`로) |
+| 웹폼 제출 내용 / 제출로 생성된 고객·회사·리드·딜 확인 | `GET /v2/webForm/{webFormId}/submit` (제출 건별 `contents`와 `peopleId`·`organizationId`·`leadId`·`dealId`) |
 | 삭제 | "부록 > 삭제 API 요약" 참조 (딜·리드만 API 삭제 가능) |
 
 > **생성 순서 (연결된 상태로 만들 때):** 연결 대상 ID(`organizationId`·`peopleId`)는 생성 시 검증되어 **이미 존재해야** 하며, 없으면 `400`(`organizationId의 대상을 찾을 수 없습니다.` 등)을 반환합니다. 따라서 처음부터 연결된 상태로 만들려면 **회사 → 고객 → 딜·리드** 순으로 생성하세요(부모를 먼저 만들고, 반환된 `id`를 자식 생성 body의 `organizationId`·`peopleId`로 전달). 순서를 지키지 않아도 각 오브젝트를 독립적으로 만든 뒤 수정 API(`POST /v2/{type}/{id}`)로 나중에 연결할 수 있습니다.
@@ -520,7 +521,7 @@ GET /v2/people?cursor=<직전 응답의 nextCursor>
 | `fieldList` | array `[{name, <값키>}]` | 선택 | 이메일·전화·담당자 등 나머지 값을 설정. 값 키는 필드 타입에 따라 다릅니다("필드 값 쓰기" 참조) |
 | `memo` | string | 선택 | 이 고객에 텍스트 노트를 생성합니다("노트 / 메모" 섹션 참조). |
 
-> **참고:** 이메일·전화는 `fieldList`의 `이메일`·`전화`(`stringValue`)로, 담당자는 `담당자`(`userValueId`)로 설정합니다.
+> **참고:** OpenAPI에 표기된 top-level `email`·`phone`·`ownerId`는 실제로 저장되지 않습니다. 이메일·전화는 `fieldList`의 `이메일`·`전화`(`stringValue`)로, 담당자는 `담당자`(`userValueId`)로 설정합니다.
 
 **요청 예시**
 
@@ -612,7 +613,7 @@ GET /v2/people?cursor=<직전 응답의 nextCursor>
 | `fieldList` | body | array `[{name, <값키>}]` | 선택 | 이메일·전화·담당자 등 나머지 값을 설정. 값 키는 필드 타입에 따라 다릅니다("필드 값 쓰기" 참조) |
 | `memo` | body | string | 선택 | 이 고객에 텍스트 노트를 생성합니다("노트 / 메모" 섹션 참조). |
 
-> **참고:** 생성과 마찬가지로 이메일·전화는 `fieldList`의 `이메일`·`전화`(`stringValue`)로, 담당자는 `담당자`(`userValueId`)로 설정합니다.
+> **참고:** OpenAPI에 표기된 top-level `email`·`phone`·`ownerId`는 실제로 저장되지 않습니다(무시됨). 생성과 동일하게, 이메일·전화는 `fieldList`의 `이메일`·`전화`(`stringValue`)로, 담당자는 `담당자`(`userValueId`)로 설정합니다.
 
 > **참고:** 모든 body 필드는 선택입니다. 빈 바디 `{}`를 보내면 변경 없이 `200 OK`를 반환합니다.
 
@@ -2069,8 +2070,6 @@ Content-Type: application/json          # 쓰기(POST) 시 필수
 
 레코드의 필드 변경 이력을 조회합니다.
 
-커스텀 오브젝트 조회 권한이 있는 사용자가 영구 삭제된 레코드의 `customObjectId`를 지정하면 `200 OK`와 빈 `customObjectHistoryList`, `nextCursor: null`을 반환합니다. 휴지통에 있는 레코드에는 기존 조회 권한이 그대로 적용됩니다.
-
 **요청 파라미터**
 
 | 이름 | 위치 | 타입 | 필수 | 설명 |
@@ -2114,6 +2113,8 @@ Content-Type: application/json          # 쓰기(POST) 시 필수
 
 > **참고:** 히스토리의 `fieldValue`에서 관계형 값은 `{_id, name}`(언더스코어) 형태로 제공됩니다. 레코드 조회의 `{id, name}`과 다르므로 파싱 시 분기합니다. 예: 담당자 변경 → `{"_id": "af66...", "name": "홍길동"}`, 팀 변경 → `[{"_id":"f3ad...","name":"영업 팀"}]`.
 
+> **참고:** `customObjectId`에 존재하지 않는 ID를 넣으면 `200 OK`와 빈 목록(`customObjectHistoryList: []`)을 반환합니다. 영구 삭제된 레코드의 ID, UUID 형식이 아닌 ID도 같습니다. 빈 목록만으로는 레코드가 삭제됐는지, 처음부터 없던 ID인지 구분할 수 없습니다.
+
 **에러**
 
 | 코드 | message | 조건 |
@@ -2127,8 +2128,6 @@ Content-Type: application/json          # 쓰기(POST) 시 필수
 ### GET /v2/custom-object/activity — 커스텀 오브젝트 액티비티 조회
 
 레코드의 활동 타임라인(생성·메모·이메일 등)을 조회합니다.
-
-커스텀 오브젝트 조회 권한이 있는 사용자가 영구 삭제된 레코드의 `customObjectId`를 지정하면 `200 OK`와 빈 `customObjectActivityList`를 반환하며, `nextCursor`는 응답에 포함되지 않습니다. 휴지통에 있는 레코드에는 기존 조회 권한이 그대로 적용됩니다.
 
 **요청 파라미터**
 
@@ -2153,7 +2152,7 @@ Content-Type: application/json          # 쓰기(POST) 시 필수
         "customObjectId": "<id>",
         "emailId": null, "messageId": null, "threadId": null, "smsId": null,
         "memoId": null, "todoId": null, "meetingId": null,
-        "kakaoAlimtalkId": null, "emailLinkId": null
+        "kakaoAlimtalkId": null, "emailLinkId": null, "recordingId": null
       }
     ]
   }
@@ -2166,9 +2165,11 @@ Content-Type: application/json          # 쓰기(POST) 시 필수
 | `…[].type` | string | 활동 유형(예: `create`, `memoCreate`) |
 | `…[].date` | string(ISO) | 활동 시각 |
 | `…[].customObjectId` | string | 대상 레코드 ID |
-| `…[].{email,message,thread,sms,memo,todo,meeting,kakaoAlimtalk,emailLink}Id` | string\|null | 연결된 객체 ID(해당 활동일 때만 채워짐) |
+| `…[].{email,message,thread,sms,memo,todo,meeting,kakaoAlimtalk,emailLink,recording}Id` | string\|null | 연결된 객체 ID(해당 활동일 때만 채워짐) |
 
 > **참고:** 커스텀 오브젝트 액티비티에는 `meetingId`, `kakaoAlimtalkId`, `emailLinkId`가 포함되며 `webFormId`는 포함되지 않습니다. 이 응답에는 `nextCursor`가 포함되지 않으므로, 사용 전 존재 여부를 확인합니다.
+
+> **참고:** `customObjectId`에 존재하지 않는 ID를 넣으면 `200 OK`와 빈 목록(`customObjectActivityList: []`)을 반환합니다. 영구 삭제된 레코드의 ID, UUID 형식이 아닌 ID도 같습니다. 빈 목록만으로는 레코드가 삭제됐는지, 처음부터 없던 ID인지 구분할 수 없습니다.
 
 **에러**
 
@@ -2274,6 +2275,7 @@ Content-Type: application/json   # 쓰기(POST)에만
 
 > **참고:** `name`과 `price`는 모두 필수입니다. `name`만 보내면 `400 Bad Request`와 `[price]: 유효한 숫자를 입력해주세요.`를 반환합니다.
 > **참고:** top-level `description`, `status`는 저장되지 않습니다(무시됨). `description` 필드는 상품에 없습니다. **상태는 생성 시 지정할 수 없으며 항상 기본값 `active`로 생성됩니다.** 유형·담당자 등은 `fieldList`로 넣습니다.
+> **참고:** `유형`(`일반` / `구독 (월간)` / `구독 (연간)`)을 `fieldList`에서 생략하거나 `stringValue: null`로 보내면 `일반`으로 저장됩니다. 빈 문자열 `""`은 허용되지 않으며 `400`과 `[fieldList,<n>,stringValue]: 1자 이상 입력해주세요.`를 반환합니다.
 
 **요청 예시**
 
@@ -2299,6 +2301,7 @@ Content-Type: application/json   # 쓰기(POST)에만
 | 400 | Bad Request | `["[name]: 필수 입력 사항입니다.","[price]: 유효한 숫자를 입력해주세요."]` | 빈 바디 |
 | 400 | Bad Request | `["[name]: 형식에 맞게 입력해주세요.","[price]: 유효한 숫자를 입력해주세요."]` | 타입 오류(`name`=숫자, `price`=문자) |
 | 400 | Bad Request | `["[price]: 유효한 숫자를 입력해주세요."]` | `name`만 전송 |
+| 400 | Bad Request | `["[fieldList,0,stringValue]: 1자 이상 입력해주세요."]` | `fieldList`의 `유형` 등에 빈 문자열 `""` 전송 (`<n>`은 항목 위치) |
 | 401 | Unauthorized | `헤더에서 Authorization을 찾을 수 없습니다.` / `유효하지 않은 토큰입니다.` | 인증 실패 |
 | 429 | Too Many Requests | — | 레이트리밋 초과 |
 | 500 | Internal Server Error | — | 서버 오류 |
@@ -2328,8 +2331,8 @@ Content-Type: application/json   # 쓰기(POST)에만
 | `quoteProductList[].productId` | string(UUID) | 조건부 | 상품 ID. 항목마다 필수. |
 | `quoteProductList[].price` | number | 조건부 | 단가. 항목마다 필수. |
 | `quoteProductList[].amount` | number | 조건부 | 수량. 항목마다 필수. 항목 금액 = `price × amount`. |
-| `quoteProductList[].paymentCount` | integer | 조건부 | 결제 횟수. **구독형 상품이면 `paymentStartAt`과 함께 둘 다 필수**입니다. 일반 상품에 넣으면 400 `구독형 상품이 아닌 일반 상품에는 결제 횟수와 시작 결제일을 입력할 수 없습니다.` |
-| `quoteProductList[].paymentStartAt` | string | 조건부 | 시작 결제일. **구독형 상품이면 `paymentCount`와 함께 둘 다 필수**, 일반 상품에는 넣지 않습니다. |
+| `quoteProductList[].paymentCount` | integer | 조건부 | 결제 횟수. **구독형 상품이면 `paymentStartAt`과 함께 둘 다 필수**입니다. 일반 상품(유형이 비어 있는 상품 포함)에는 보내지 않습니다. 보내면 400 `구독형 상품이 아닌 일반 상품에는 결제 횟수와 시작 결제일을 입력할 수 없습니다.` |
+| `quoteProductList[].paymentStartAt` | string | 조건부 | 시작 결제일. **구독형 상품이면 `paymentCount`와 함께 둘 다 필수**입니다. 일반 상품(유형이 비어 있는 상품 포함)에는 보내지 않습니다. |
 | `quoteProductList[].fieldList` | array | 선택 | 항목 커스텀 필드 값. |
 | `isMainQuote` | boolean | 선택 | 메인 견적서로 지정(조회 시 `메인 견적서 여부`). |
 | `memo` | string | 선택 | 이 견적서에 텍스트 노트를 생성합니다("노트 / 메모" 섹션 참조). |
@@ -2338,6 +2341,8 @@ Content-Type: application/json   # 쓰기(POST)에만
 > **참고:** `dealId`와 `leadId`는 **정확히 하나**만 보냅니다. 둘 다 생략하면 `400`과 `[refine]: dealId 또는 leadId를 입력해주세요.`, 둘 다 보내면 `400`과 `[refine]: dealId와 leadId 중 하나만 입력해 주세요.`를 반환합니다.
 > **참고:** 견적 구성 상품은 `quoteProductList`로 보냅니다. 구 필드명 `itemList`를 보내면 400 없이 **조용히 무시**되어 상품 없는 빈 견적서가 생성되므로 주의합니다.
 > **참고:** 존재하지 않는 `dealId`/`leadId`를 보내면 `400 Bad Request`와 `dealId의 대상을 찾을 수 없습니다.` / `leadId의 대상을 찾을 수 없습니다.` 메시지를 반환합니다(이 경우 `reason`은 문자열입니다). 검증 순서는 `name` → `dealId/leadId` 존재 여부 → 나머지입니다.
+> **참고:** 결제 조건은 상품의 `유형`으로 판정합니다. `구독 (월간)`·`구독 (연간)` 상품은 `paymentCount`와 `paymentStartAt`을 둘 다 보내야 하고, `일반` 상품과 유형이 비어 있는 상품은 일반 상품으로 처리되어 둘 다 생략합니다. 둘 중 하나만 보내면 상품 유형과 관계없이 `400`과 `["[quoteProductList,<n>,paymentCount]: paymentCount와 paymentStartAt은 함께 입력해야 합니다."]`를 반환합니다.
+> **참고:** 결제 조건 없이 추가한 일반 상품 항목은 견적서 조회(`GET /v2/{deal|lead}/{id}/quote`)의 `견적 구성 상품[]`에서 `결제 횟수`가 `1`, `시작 결제일`·`마지막 결제일`이 `null`로 반환됩니다.
 
 **요청 예시**
 
@@ -2365,6 +2370,8 @@ Content-Type: application/json   # 쓰기(POST)에만
 | 400 | Bad Request | `["[refine]: dealId와 leadId 중 하나만 입력해 주세요."]` | `dealId`·`leadId`를 둘 다 전송 |
 | 400 | Bad Request | `dealId의 대상을 찾을 수 없습니다.` (문자열) | 존재하지 않는 `dealId` |
 | 400 | Bad Request | `leadId의 대상을 찾을 수 없습니다.` (문자열) | 존재하지 않는 `leadId` |
+| 400 | Bad Request | `구독형 상품이 아닌 일반 상품에는 결제 횟수와 시작 결제일을 입력할 수 없습니다.` (문자열) | 일반 상품(유형이 비어 있는 상품 포함)에 `paymentCount`·`paymentStartAt` 전송 |
+| 400 | Bad Request | `["[quoteProductList,0,paymentCount]: paymentCount와 paymentStartAt은 함께 입력해야 합니다."]` | `paymentCount`·`paymentStartAt` 중 하나만 전송 (`0`은 항목 위치) |
 | 401 | Unauthorized | `헤더에서 Authorization을 찾을 수 없습니다.` / `유효하지 않은 토큰입니다.` | 인증 실패 |
 | 429 | Too Many Requests | — | 레이트리밋 초과 |
 | 500 | Internal Server Error | — | 서버 오류 |
@@ -3123,7 +3130,7 @@ curl -X POST -H "Authorization: Bearer <token>" -F "file=@/path/to/contract.pdf"
 
 레코드 스키마: `{ _id, name, description, createdAt }`.
 
-> **참고:** 하위 경로의 `{sequenceId}`에는 목록 응답의 **`_id`** 값을 넣습니다.
+> **참고:** 시퀀스 ID 키는 `id`가 아니라 **`_id`**입니다(다른 오브젝트의 `id`/`RecordId`와 다름, OpenAPI 스펙과도 다름). 하위 경로의 `{sequenceId}`에는 이 `_id` 값을 넣습니다.
 
 **에러**
 
@@ -3330,22 +3337,63 @@ curl -X POST -H "Authorization: Bearer <token>" -F "file=@/path/to/contract.pdf"
 
 #### GET /v2/webForm/{webFormId}/submit — 웹폼 제출 목록 조회
 
-웹폼의 제출 목록을 조회합니다.
+웹폼의 제출 목록을 조회합니다. 각 제출 건에는 제출 값과 함께, 그 제출로 생성되거나 연결된 고객·회사·리드·딜의 id가 포함됩니다.
 
 **요청 파라미터**
 
 | 이름 | 위치 | 타입 | 필수 | 설명 |
 |------|------|------|:--:|------|
 | `webFormId` | path | string | 필수 | 웹폼 id (`…/webForm` 목록의 `id`) |
-| `cursor` | query | string | | 페이지네이션 (exclusive) |
+| `cursor` | query | string | | 페이지네이션 커서. 직전 응답의 `data.nextCursor`를 전달합니다(exclusive). |
+
+> **참고:** 웹폼 공개 링크 `https://salesmap.kr/web-form/<코드>`의 `<코드>`는 공유 코드이며 웹폼 id와 다릅니다. `webFormId`에는 `GET /v2/webForm` 목록의 `id`를 사용합니다.
 
 **응답** `200 OK`
 
-목록 키 이름은 `webFormSubmitList`입니다. 제출이 없는 폼은 빈 배열을 반환합니다.
+`data.webFormSubmitList`는 제출 건 배열이고, `data.nextCursor`는 다음 페이지 커서입니다. 제출이 없는 폼은 빈 배열을 반환합니다.
 
 ```json
-{ "success": true, "data": { "webFormSubmitList": [] } }
+{ "success": true,
+  "data": {
+    "webFormSubmitList": [
+      {
+        "id": "01a2ba2a-…",
+        "peopleId": "01a2ba28-…",
+        "organizationId": "01a2ba28-…",
+        "dealId": "01a2ba2a-…",
+        "leadId": null,
+        "contents": [
+          { "label": "이름", "value": "홍길동" },
+          { "label": "이메일", "value": "user@example.com" },
+          { "label": "회사명", "value": "예시회사" }
+        ],
+        "createdAt": "2026-12-28T01:01:03.922Z"
+      }
+    ],
+    "nextCursor": "01a2ba2a-…"
+  }
+}
 ```
+
+레코드 스키마 `data.webFormSubmitList[]`:
+
+| 키 | 타입 | 설명 |
+|----|------|------|
+| `id` | string | 제출 건 id |
+| `peopleId` | string \| null | 제출로 생성되거나 연결된 고객 id |
+| `organizationId` | string \| null | 제출로 생성되거나 연결된 회사 id |
+| `leadId` | string \| null | 제출로 생성된 리드 id. 리드를 생성하지 않는 웹폼이면 `null` |
+| `dealId` | string \| null | 제출로 생성된 딜 id. 딜을 생성하지 않는 웹폼이거나, 생성된 딜이 이후 삭제되면 `null` |
+| `contents` | array | 제출 항목 배열 |
+| `contents[].label` | string | 웹폼에 설정된 항목 이름 |
+| `contents[].value` | string | 제출 값 |
+| `createdAt` | string (ISO8601, UTC) | 제출 시각 |
+
+> **참고:** 제출 값은 `contents`, 제출 시각은 `createdAt` 키로 반환됩니다. 제출 건에는 `webFormId`가 포함되지 않습니다.
+
+> **참고:** `peopleId`·`organizationId`가 항상 새로 생성된 레코드를 가리키지는 않습니다. 이미 있는 고객과 같은 이메일로 제출하면 기존 고객 id가 반환되고, 해당 고객의 필드는 제출 값으로 갱신됩니다. 상세 정보는 `GET /v2/people/{peopleId}`, `GET /v2/organization/{organizationId}`, `GET /v2/deal/{dealId}`, `GET /v2/lead/{leadId}`로 조회합니다.
+
+> **참고:** 마지막 페이지에서도 `nextCursor`에 값이 채워집니다. 그 값으로 다시 조회하면 빈 배열이 반환되고 `nextCursor` 키가 없으므로, `webFormSubmitList`가 빈 배열이 될 때까지 따라가 종료합니다. 유효하지 않은 `cursor` 값도 에러 없이 빈 배열을 반환합니다.
 
 > **참고:** 존재하지 않는 `webFormId`를 조회하면 `400 Bad Request`와 `웹 폼을 찾을 수 없습니다.` 메시지를 반환합니다.
 
