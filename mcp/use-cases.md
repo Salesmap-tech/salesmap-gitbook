@@ -59,6 +59,24 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 객체 검색의 `sort`는 배열이 아니라 정렬 기준 하나를 담은 객체입니다. `field`를 `{name}` 또는 `{id}`로 지정하고 `direction`을 `asc` 또는 `desc`로 설정하세요. 생략하면 해당 객체의 기본 순서를 따릅니다.
 
+<a id="mcp-filter-by-reference"></a>
+
+#### 시퀀스·상품·그룹을 조건에 넣기
+
+1. `salesmap-list-properties`에서 사용할 필드의 `search.operators`와 `search.valueDescription`을 확인하세요.
+2. 선택한 연산자에 맞춰 `value`를 입력하세요. 대상은 이름(`{"name":"대상 이름"}`)이나 ID(`{"id":"대상 ID"}`)로 지정합니다.
+
+   | 연산자 | 넣을 값 |
+   | --- | --- |
+   | `eq`, `notEq` | 참조 객체 하나 |
+   | `in`, `notIn` | 참조 객체 배열 |
+   | `isNull`, `isNotNull` | `value` 생략 |
+
+- **같은 이름의 후보가 여러 개라면:** 원하는 후보의 ID로 다시 지정하세요. 이름이 민감 정보로 설정된 상품도 ID를 사용하세요.
+- **그룹을 지정한다면:** 수동 고객·리드 그룹만 사용하세요. 저장된 구성원을 기준으로 비교하며 자동 추가 그룹의 규칙을 실행하지 않습니다.
+
+이 형식은 수동 그룹의 구성원을 고르거나 시퀀스 등록 대상을 고를 때, 시퀀스별 등록 목록을 좁힐 때도 각 도구가 지원하는 필드에 사용할 수 있습니다. 저장된 뷰의 조건에는 같은 객체 자체의 지원 필드만 지정하세요. 자동 추가 그룹을 만들 때는 연결 오브젝트 필드를 조건에 쓸 수 없습니다.
+
 ### 조회할 필드를 선택했는데 오류가 나면
 
 > 요청한 필드를 조회할 수 없다면 어떤 필드인지 알려줘. 빼거나 다른 필드로 바꾸기 전에 확인해 줘.
@@ -182,6 +200,35 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 - **웹폼 값이 있는지만 확인하려면:** `salesmap-list-properties`의 `search.operators`에서 `isNull` 또는 `isNotNull`을 지원하는지 확인하세요. 이때 `value`는 넣지 않습니다.
 
 웹폼이 아닌 통계 조건으로 대상을 좁히려면 [총 매출이 100만 원 이상인 리드 찾기](#mcp-filter-leads-by-total-sales)를 참고하세요.
+
+### 특정 시퀀스에 등록된 고객 찾기
+
+[세일즈맵을 연결한 AI](getting-started.md)에서 특정 시퀀스에 등록된 고객을 찾을 수 있습니다. 연결한 계정에 고객 조회 권한과 시퀀스 전체 보기 권한이 필요합니다.
+
+1. 대화 입력창에 아래 요청을 보내세요. ‘미팅 후속 안내’는 찾으려는 시퀀스 이름으로 바꾸세요.
+
+   > 등록된 시퀀스 목록에 ‘미팅 후속 안내’가 있는 고객을 찾아줘. 완료된 등록도 포함해 줘.
+
+**결과:** 해당 시퀀스에 등록된 고객 목록이 표시됩니다. 등록을 완료한 고객도 포함됩니다. 목록 대신 건수가 필요하면 “같은 조건에 맞는 고객이 총 몇 명인지 알려줘”라고 요청하세요.
+
+- **시퀀스를 찾지 못한다면:** 이름이 정확한지, 현재 워크스페이스의 시퀀스인지, 연결한 계정에 시퀀스 전체 보기 권한이 있는지 확인하세요.
+- **같은 이름의 시퀀스가 여러 개라면:** 반환된 후보에서 원하는 시퀀스의 ID로 다시 요청하세요.
+
+도구를 직접 호출할 때는 `salesmap-search-objects`에서 고객을 선택하고 아래 값을 `filter`에 넣으세요. 건수는 `salesmap-aggregate-objects`에 같은 `filter`를 보내 확인하세요.
+
+```json
+{
+  "all": [
+    {
+      "field": {"name": "등록된 시퀀스 목록"},
+      "operator": "in",
+      "value": [{"name": "미팅 후속 안내"}]
+    }
+  ]
+}
+```
+
+관련 사용법: [시퀀스·상품·그룹을 조건에 넣기](#mcp-filter-by-reference) · [특정 웹폼을 제출한 고객 찾기](#mcp-filter-by-webform)
 
 ### 밀린 할 일 확인
 
@@ -680,7 +727,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-get-user-details` | 연결한 계정·워크스페이스와 허용 권한 확인 |
 | `salesmap-list-objects` | 사용할 수 있는 객체 종류, 객체별 지원 도구(`supportedTools`)와 활동 유형(`supportedEngagementTypes`) 확인. 예: 기존 필드 설정 수정, 저장된 뷰 목록·레코드 조회 및 뷰 생성·수정, 리드 일괄 전환, 할 일 발생 일정 조회, 노트 일괄 삭제, 레코드 첨부파일 읽기, 고객·딜·리드의 시퀀스 등록 조회·접수 도구, 고객의 시퀀스 단계·예약 조회 도구. 도구 목록을 안내하며 등록 내역이나 예약을 직접 조회하지 않음 |
 | `salesmap-list-views` | 지정한 객체에서 현재 연결 사용자가 볼 수 있는 저장된 뷰의 이름·ID, 공유 범위, 고정 여부 조회 |
-| `salesmap-list-properties` | 딜·고객 등의 전체 필드 안내, 이름 부분 검색(`query`), 전체 이름·ID로 필드 하나 지정(`field`). 생성 시 직접 채울 필드(`createObjectRequirement`), 일괄 수정 모드(`batchUpdate.modes`), 조회·검색 조건·정렬·집계 지원 여부(`aggregate.groupBy` 포함), 상품 검색·목록 및 견적·견적 품목의 기본 반환 필드 확인 |
+| `salesmap-list-properties` | 딜·고객 등의 전체 필드 안내, 이름 부분 검색(`query`), 전체 이름·ID로 필드 하나 지정(`field`). 생성 시 직접 채울 필드(`createObjectRequirement`), 일괄 수정 모드(`batchUpdate.modes`), 조회·검색 조건·정렬·집계 지원 여부(`aggregate.groupBy` 포함), 상품 검색·목록 및 견적·견적 품목의 기본 반환 필드 확인. 참조 필터의 허용 연산자는 `search.operators`, 값 형식은 `search.valueDescription`에서 확인 |
 | `salesmap-list-associations` | 딜·할 일·리드·고객·회사·커스텀 객체에서 선택할 수 있는 관계와 관계별 일괄 수정 모드(`batchUpdate.modes`) 확인 |
 | `salesmap-get-pipelines` | 파이프라인·단계 목록과 단계별 정체 기준 일수 확인. 딜 단계는 단계 구분, 상태 연동 여부, 사유 작성 설정(`requiresFailureReason`)도 확인 |
 | `salesmap-list-users` | 워크스페이스의 사용자와 현재 상태 확인 |
@@ -690,10 +737,10 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 
 | 도구 | 할 수 있는 일 |
 | --- | --- |
-| `salesmap-search-objects` | 조건에 맞는 딜·할 일·리드·고객·회사·상품·커스텀 객체 검색·정렬. 연결 레코드·팀, 지원되는 제출 웹폼 및 통계 필드도 조건으로 사용 가능. 할 일은 종일 여부와 반복 규칙 반환. 이어보기에서는 첫 요청의 입력과 생략 여부 유지. 반환 필드 선택 오류의 위치와 조회 불가 필드 확인 가능 |
+| `salesmap-search-objects` | 조건에 맞는 딜·할 일·리드·고객·회사·상품·커스텀 객체 검색·정렬. 지원되는 연결 레코드·팀·웹폼·시퀀스·상품·수동 그룹 참조 및 통계 필드도 조건으로 사용 가능. 할 일은 종일 여부와 반복 규칙 반환. 이어보기에서는 첫 요청의 입력과 생략 여부 유지. 반환 필드 선택 오류의 위치와 조회 불가 필드 확인 가능 |
 | `salesmap-read-view` | 저장된 조건·정렬·표시 열·파이프라인 선택을 적용해 뷰의 레코드와 셀 값 조회. 페이지당 최대 50건이며 조건·정렬·필드 덮어쓰기는 지원하지 않음 |
 | `salesmap-batch-read-objects` | 딜·할 일·리드·고객·회사·커스텀 객체의 상세 정보와 선택한 관계의 연결 데이터 조회. 적용된 관계 정보(`appliedAssociationList`)에도 일괄 수정 모드가 포함됨. 할 일은 종일 여부와 반복 규칙을 반환하며 대표 연결은 `isMain`으로 표시. 반환 필드 선택 오류의 위치와 조회 불가 필드 확인 가능 |
-| `salesmap-aggregate-objects` | 딜·할 일·리드·고객·회사·상품·커스텀 객체의 개수·숫자 합계·그룹별 현황 집계. 지원하는 텍스트 필드는 저장된 값 그대로 그룹화. 검색과 같은 연결 레코드·팀, 지원되는 제출 웹폼 및 통계 필드로 집계 대상을 좁힐 수 있음. 상품 금액은 원화 등록 가격이며 매출 집계는 지원하지 않음 |
+| `salesmap-aggregate-objects` | 딜·할 일·리드·고객·회사·상품·커스텀 객체의 개수·숫자 합계·그룹별 현황 집계. 지원하는 텍스트 필드는 저장된 값 그대로 그룹화. 검색과 같은 참조 조건(시퀀스·상품·수동 그룹 등)과 통계 필드로 집계 대상을 좁힐 수 있음. 상품 금액은 원화 등록 가격이며 매출 집계는 지원하지 않음 |
 | `salesmap-get-my-overdue-todos` | 현재 사용자가 담당한 이전 7일의 미완료·비반복 할 일 조회. 한국 시간 오늘은 제외. 종일 여부를 반환하며 반복 규칙은 `null` |
 | `salesmap-list-todo-occurrences` | 할 일 한 건의 기간별 발생 일정 조회. 조회 기간에 걸치는 반복·비반복 일정의 시작·종료 시각 반환 |
 | `salesmap-get-stage-durations` | 딜·리드의 단계별 체류시간 조회. 종료된 방문의 누적 시간과 현재 방문에서 경과한 시간을 구분 |
@@ -704,7 +751,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-list-sequence-enroll` | 레코드 기준: 고객·딜·리드 중 한 건을 지정해 시퀀스 등록 내역과 상태 조회 |
 | `salesmap-list-sequence-schedules` | 여러 고객 기준: 한 번에 고객 1~50명을 지정해 조회 가능한 등록의 상태·현재/다음 단계와 저장된 작업 예약 시각 확인. 발송 이력 조회나 실행은 하지 않음 |
 | `salesmap-list-sequence-enroll-exclusions` | 등록 미리보기 또는 실제 접수의 `excludedResultId`로 당시 제외 대상과 사유를 조회. 50건씩 이어보기, 24시간 보관 |
-| `salesmap-list-enrollments-by-sequence` | 시퀀스 기준: `status`·`detailStatus`, 등록 시각 범위(`startDate`·`endDate`), 연결 레코드 필드 조건(`people`·`deal`·`lead`, 할 일 프리셋 제외)으로 등록 목록 조회. 삭제된 연결의 참조는 `null`이며, 기록된 삭제 시각을 함께 반환 |
+| `salesmap-list-enrollments-by-sequence` | 시퀀스 기준: `status`·`detailStatus`, 등록 시각 범위(`startDate`·`endDate`), 연결 레코드 필드 조건(`people`·`deal`·`lead`, 지원 필드의 이름·ID 참조 가능, 할 일 프리셋 제외)으로 등록 목록 조회. 삭제된 연결의 참조는 `null`이며, 기록된 삭제 시각을 함께 반환 |
 | `salesmap-list-sequence-enrollment-timeline` | 등록 ID로 현재 상태와 조회 가능한 발송·반응 이력 확인. 고객 삭제 후에도 보존된 이메일 열람·링크 클릭 조회 가능 |
 | `salesmap-list-webforms` | 웹폼 목록과 기본 정보 조회 |
 | `salesmap-read-webform` | 기존 웹폼 한 개의 설정과 입력 항목 조회. 종속 항목의 표시 조건도 확인 가능. 제출 내역과 기본 답변 값은 반환하지 않음 |
@@ -745,7 +792,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-get-update-operation` | 접수한 일괄 수정의 진행 상태와 처리 결과 확인 |
 | `salesmap-delete-object` | 딜·리드·고객·회사·커스텀 객체의 레코드를 `records`에 이름 또는 ID로 지정해 삭제 접수. 시퀀스 등록만으로는 삭제 대상에서 제외하지 않음 |
 | `salesmap-get-delete-operation` | `operationId`로 본인이 접수한 레코드·노트·시퀀스 삭제 작업의 진행 상태와 항목별 결과 확인 |
-| `salesmap-create-sequence-enroll` | 레코드 목록·수동 그룹·필드 조건(할 일 프리셋 제외)으로 미리보기 후 시퀀스에 등록 접수. 단계 오류가 있으면 접수하지 않음. 제외 건수는 `excludedCount`, 사유 조회용 ID는 `excludedResultId`로 반환 |
+| `salesmap-create-sequence-enroll` | 레코드 목록·수동 그룹·필드 조건(지원 필드의 이름·ID 참조 가능, 할 일 프리셋 제외)으로 미리보기 후 시퀀스에 등록 접수. 단계 오류가 있으면 접수하지 않음. 제외 건수는 `excludedCount`, 사유 조회용 ID는 `excludedResultId`로 반환 |
 | `salesmap-update-sequence-enroll` | 시퀀스를 이름 또는 ID로 지정하고 등록 ID 배열의 상태를 `pause`·`inProgress`·`complete`로 변경. 완료 사유는 `detailStatus`로 지정 |
 | `salesmap-delete-sequence-enroll` | 시퀀스를 이름 또는 ID로 지정하고 등록 ID 배열을 일괄 해제. 연결된 레코드는 삭제하지 않음 |
 
@@ -754,7 +801,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | 도구 | 할 수 있는 일 |
 | --- | --- |
 | `salesmap-list-object-groups` | 수동·자동 추가 그룹 조회. 구성원 목록은 수동 그룹만 반환 |
-| `salesmap-create-object-group` | 수동 그룹 한 개를 만들고 선택적으로 `records`(이름 또는 ID)나 조건으로 구성원을 추가하거나, 조건으로 자동 추가 그룹 한 개 생성. 할 일 프리셋은 사용 불가 |
+| `salesmap-create-object-group` | 수동 그룹 한 개를 만들고 선택적으로 `records`(이름 또는 ID)나 조건으로 구성원을 추가하거나, 조건으로 자동 추가 그룹 한 개 생성. 수동 그룹의 조건은 지원 필드의 이름·ID 참조 가능. 자동 추가 그룹에는 연결 오브젝트 필드 조건을 쓸 수 없으며, 할 일 프리셋은 두 유형 모두 사용 불가 |
 | `salesmap-add-to-object-group` | `records`에 이름 또는 ID를 지정해 수동 그룹에 구성원 추가 |
 | `salesmap-remove-from-object-group` | `records`에 이름 또는 ID를 지정해 수동 그룹에서 구성원 제거. 레코드는 삭제하지 않음 |
 | `salesmap-update-object-group` | 수동·자동 추가 그룹의 이름·담당자 변경. 수동 그룹은 `replaceRecords`(이름 또는 ID)로 구성원 전체 교체 가능 |
