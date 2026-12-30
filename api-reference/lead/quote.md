@@ -19,6 +19,8 @@
 
 **Response**
 
+`data.quoteList`의 각 견적서에서 `공유 링크`는 가장 최근에 발행한 PDF가 있으면 공유 URL입니다. 발행한 적이 없거나 최신 PDF가 삭제된 경우에는 `null`입니다. 이전에 발행한 PDF가 남아 있어도 해당 PDF의 링크를 대신 반환하지 않습니다.
+
 {% tabs %}
 {% tab title="200" %}
 ```json
