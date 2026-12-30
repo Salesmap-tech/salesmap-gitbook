@@ -312,11 +312,28 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 ### 연결된 고객·회사·딜 확인
 
+> 이번 달에 등록된 리드를 찾아서 리드별로 메인 고객과 메인 회사를 함께 보여줘.
+>
 > ABC 주식회사에 연결된 고객과 딜을 보여줘.
 >
 > 이 리드에 연결된 고객과 회사를 확인해줘.
 
 딜·리드·고객·회사·커스텀 객체에서 원하는 관계를 지정해 연결된 데이터를 조회할 수 있습니다. 관계마다 현재 조회 권한이 있는 연결 대상만 보여주며, 민감 정보로 지정된 관계의 내용은 가려집니다. 목록이 길면 이어서 보여 달라고 요청하세요.
+
+<details>
+
+<summary>도구를 직접 호출할 때</summary>
+
+`salesmap-search-objects`에서 검색 결과에 함께 표시할 관계는 `fieldList`가 아니라 `associationList`에 지정하세요. 상품 검색에서는 연결 레코드를 조회할 수 없습니다. 관계 이름이나 ID가 확실하지 않으면 `salesmap-list-associations`에서 `readable: true`인 관계를 확인하세요.
+
+예를 들어 리드를 검색할 때 `associationList`에 `[{"association":{"name":"메인 고객"}},{"association":{"name":"메인 회사"}}]`를 넣으세요. 이름 대신 `{"id":"관계 ID"}`도 사용할 수 있습니다.
+
+선택한 관계는 `appliedAssociationList`에, 각 검색 결과의 연결 대상은 `records[].associations`에 표시됩니다. 관계별로 조회 가능한 대상의 ID·이름·URL을 최대 50건까지 반환합니다. 조회 가능한 대상이 없으면 해당 관계의 `records`가 `[]`이고, 민감한 관계는 대상 대신 `state: "masked"`로 표시됩니다. `associationList`를 생략하면 관계 정보도 생략되고, `[]`를 보내면 두 목록 모두 `[]`입니다.
+
+- **검색 결과를 더 보려면** 응답 최상위의 `nextCursor`를 검색의 `cursor`로 보내세요. `associationList`를 포함한 나머지 입력은 그대로 유지하세요.
+- **특정 레코드의 연결을 더 보려면** `salesmap-batch-read-objects`에 검색 응답의 `object.id`로 `object`를 지정하고, `records`에는 원본 레코드 하나만 `[{"id":"원본 레코드 ID"}]`로 넣으세요. `associationList`에서 같은 `association` 옆에 해당 관계의 `nextCursor`를 `cursor`로 넣으세요.
+
+</details>
 
 ### 연결 레코드·팀 조건으로 검색·집계
 
@@ -1220,7 +1237,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-list-objects` | 사용할 수 있는 객체 종류, 객체별 지원 도구(`supportedTools`)와 활동 유형(`supportedEngagementTypes`) 확인. 예: 기존 필드 설정 수정, 저장된 뷰 목록·레코드 조회 및 뷰 생성·수정, 리드 일괄 전환, 할 일 발생 일정 조회, 노트 일괄 삭제, 레코드 첨부파일 읽기, 고객·딜·리드의 시퀀스 등록 조회·접수 도구, 고객의 시퀀스 단계·예약 조회 도구. 도구 목록을 안내하며 등록 내역이나 예약을 직접 조회하지 않음 |
 | `salesmap-list-views` | 지정한 객체에서 현재 연결 사용자가 볼 수 있는 저장된 뷰의 이름·ID, 공유 범위, 고정 여부 조회 |
 | `salesmap-list-properties` | 딜·고객 등의 전체 필드 안내, 이름 부분 검색(`query`), 전체 이름·ID로 필드 하나 지정(`field`). 생성 시 직접 채울 필드(`createObjectRequirement`), 일괄 수정 모드(`batchUpdate.modes`), 조회·검색 조건·정렬·집계 지원 여부(`aggregate.groupBy` 포함), 상품 검색·목록 및 견적·견적 품목의 기본 반환 필드 확인. 참조 필터의 허용 연산자는 `search.operators`, 값 형식은 `search.valueDescription`에서 확인 |
-| `salesmap-list-associations` | 딜·할 일·리드·고객·회사·커스텀 객체에서 선택할 수 있는 관계와 관계별 일괄 수정 모드(`batchUpdate.modes`), 연결 객체 필터 지원 여부(`filter.fields`) 확인 |
+| `salesmap-list-associations` | 딜·할 일·리드·고객·회사·커스텀 객체에서 관계별 검색 결과·상세 조회 표시 가능 여부(`readable`), 일괄 수정 모드(`batchUpdate.modes`), 연결 객체 필터 지원 여부(`filter.fields`) 확인 |
 | `salesmap-get-pipelines` | 파이프라인·단계 목록과 단계별 정체 기준 일수 확인. 딜 단계는 단계 구분, 상태 연동 여부, 사유 작성 설정(`requiresFailureReason`)도 확인 |
 | `salesmap-list-users` | 워크스페이스의 사용자와 현재 상태 확인 |
 | `salesmap-list-teams` | 팀과 직접 소속된 멤버 조회. 하위 팀 멤버는 포함하지 않음 |
@@ -1229,9 +1246,9 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 
 | 도구 | 할 수 있는 일 |
 | --- | --- |
-| `salesmap-search-objects` | 조건에 맞는 딜·할 일·리드·고객·회사·상품·커스텀 객체 검색·정렬. 지원되는 연결 레코드·팀·웹폼·시퀀스·상품·수동 그룹 참조, 통계 필드와 [연결 객체의 필드](#mcp-related-field-filters)도 조건으로 사용 가능. [딜의 종료 당시 단계와 리드의 최근 딜 단계](#mcp-filter-by-derived-stage)와 [상대 날짜](#mcp-relative-date-filters)로도 검색 가능. 할 일은 종일 여부와 반복 규칙 반환. 이어보기에서는 첫 요청의 입력과 생략 여부 유지. 반환 필드 선택 오류의 위치와 조회 불가 필드 확인 가능 |
+| `salesmap-search-objects` | 조건에 맞는 딜·할 일·리드·고객·회사·상품·커스텀 객체 검색·정렬. 상품 외에는 `associationList`로 연결 레코드도 함께 조회. 지원되는 연결 레코드·팀·웹폼·시퀀스·상품·수동 그룹 참조, 통계 필드와 [연결 객체의 필드](#mcp-related-field-filters)도 조건으로 사용 가능. [딜의 종료 당시 단계와 리드의 최근 딜 단계](#mcp-filter-by-derived-stage)와 [상대 날짜](#mcp-relative-date-filters)로도 검색 가능. 할 일은 종일 여부와 반복 규칙 반환. 이어보기에서는 첫 요청의 입력과 생략 여부 유지. 반환 필드 선택 오류의 위치와 조회 불가 필드 확인 가능 |
 | `salesmap-read-view` | 저장된 조건·정렬·표시 열·파이프라인 선택을 적용해 뷰의 레코드와 셀 값 조회. 페이지당 최대 50건이며 조건·정렬·필드 덮어쓰기는 지원하지 않음 |
-| `salesmap-batch-read-objects` | 딜·할 일·리드·고객·회사·커스텀 객체의 상세 정보와 선택한 관계의 연결 데이터 조회. 적용된 관계 정보(`appliedAssociationList`)에는 일괄 수정 모드와 연결 객체 필터 지원 여부(`filter.fields`)가 포함됨. 할 일은 종일 여부와 반복 규칙을 반환하며 대표 연결은 `isMain`으로 표시. 반환 필드 선택 오류의 위치와 조회 불가 필드 확인 가능 |
+| `salesmap-batch-read-objects` | 딜·할 일·리드·고객·회사·커스텀 객체의 상세 정보와 선택한 관계의 연결 데이터 조회. 검색 결과의 관계별 `nextCursor`로 연결 목록 이어보기 가능. 적용된 관계 정보(`appliedAssociationList`)에는 일괄 수정 모드와 연결 객체 필터 지원 여부(`filter.fields`)가 포함됨. 할 일은 종일 여부와 반복 규칙을 반환하며 대표 연결은 `isMain`으로 표시. 반환 필드 선택 오류의 위치와 조회 불가 필드 확인 가능 |
 | `salesmap-aggregate-objects` | 딜·할 일·리드·고객·회사·상품·커스텀 객체의 개수·숫자 합계·그룹별 현황 집계. 지원하는 텍스트 필드는 저장된 값 그대로 그룹화. 검색과 같은 참조·[상대 날짜](#mcp-relative-date-filters)·[연결 객체 필드](#mcp-related-field-filters) 조건과 통계 필드(딜의 종료 당시 단계, 리드의 최근 딜 단계 등)로 집계 대상을 좁힐 수 있음. 상품 금액은 원화 등록 가격이며 매출 집계는 지원하지 않음 |
 | `salesmap-get-my-overdue-todos` | 현재 사용자가 담당한 이전 7일의 미완료·비반복 할 일 조회. 한국 시간 오늘은 제외. 종일 여부를 반환하며 반복 규칙은 `null` |
 | `salesmap-list-todo-occurrences` | 할 일 한 건의 기간별 발생 일정 조회. 조회 기간에 걸치는 반복·비반복 일정의 시작·종료 시각 반환 |
