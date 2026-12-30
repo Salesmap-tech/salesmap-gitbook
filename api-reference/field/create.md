@@ -126,6 +126,7 @@ URL의 `{type}`에는 필드를 어느 대상에 만들지 입력합니다.
 * 계산 필드의 결과 타입은 `string`, `number`, `date`, `dateTime`, `boolean`만 사용할 수 있습니다.
 * `formula`를 보내면 `options`, `showInCreateForm`, `required`, `isSensitive`, `preventDuplicates`를 함께 설정할 수 없습니다.
 * 계산식 문법이 올바르지 않거나 현재 필드 생성 대상이 아닌 오브젝트의 필드를 참조하면 `400` 오류가 반환됩니다. 예를 들어 고객 필드 생성 요청에서 `{{회사.필드명}}`처럼 회사 필드를 참조할 수 없습니다.
+* `coalesce`로 빈 값을 대체하더라도 `round`의 자릿수에는 정수를 입력해야 합니다. 예를 들어 `coalesce(round({{딜.금액}}, 1.5), 0)`은 `400` 오류를 반환합니다. 소수점 아래 두 자리까지 반올림하려면 `coalesce(round({{딜.금액}}, 2), 0)`으로 요청하세요.
 
 ### 선택지 입력 구조
 
