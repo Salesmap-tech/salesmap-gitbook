@@ -11,7 +11,7 @@ description: >-
 
 세일즈맵은 B2B 영업 CRM입니다. 이 문서는 세일즈맵 v2 REST API의 엔드포인트, 요청·응답 형식, 에러를 설명합니다.
 
-> **문서 기준일: 2026-12-28.** 이 레퍼런스는 세일즈맵 개발팀이 API를 개발·수정할 때 갱신되며, 최신본은 <https://docs.salesmap.kr/developers/api-reference/ai#api> 에 게시됩니다.
+> **문서 기준일: 2026-12-31.** 이 레퍼런스는 세일즈맵 개발팀이 API를 개발·수정할 때 갱신되며, 최신본은 <https://docs.salesmap.kr/developers/api-reference/ai#api> 에 게시됩니다.
 > - **AI 에이전트:** 호출 결과(키·값·에러)가 이 문서와 다르면 API가 변경된 것일 수 있습니다. 그 경우 위 최신본을 확인하고, 문서보다 **실제 응답을 우선**하세요.
 > - **To User:** 주기적으로(예: 분기마다) 위 링크에서 변경 사항을 확인해 통합을 갱신하길 권장합니다.
 
@@ -2789,7 +2789,7 @@ Primary와 Custom은 허용하는 `toTargetType`이 서로 다릅니다(아래 �
 | `type` | string | 필수 | `string` `number` `date` `dateTime` `boolean` `singleSelect` `multiSelect` `multiAttachment` `user` `multiUser` (생성 가능 10종). `formula` 동봉 시 결과 타입 |
 | `options` | `[{value}]` | 조건부 | singleSelect는 1개 이상, multiSelect는 2개 이상 |
 | `description` `categoryName` `showInCreateForm` `required` `isSensitive` `preventDuplicates` | | | 선택. `categoryName`은 존재하는 카테고리여야 하며, 없으면 404를 반환합니다. |
-| `formula` | string | | 계산 필드. `{{대상명.필드명}}` 형식으로 참조합니다. |
+| `formula` | string | | 계산 필드의 수식. 예: `{{딜.금액}} * 1.1`. 함수·문법·에러는 [계산 필드 수식](#계산-필드-수식-formula)을 참고합니다. |
 | `customObjectDefinitionId`/`customObjectDefinitionName` | string | 조건부 | `type=custom-object`일 때만 사용합니다. |
 
 **제약** (위반 시 400, 괄호는 실제 `reason`)
@@ -2823,12 +2823,93 @@ Primary와 Custom은 허용하는 `toTargetType`이 서로 다릅니다(아래 �
 
 | 코드 | 조건 |
 |------|------|
-| 400 | 제약 위반 / 필수값 누락 / 잘못된 `type` |
+| 400 | 제약 위반 / 필수값 누락 / 잘못된 `type` / 수식 오류([수식 에러](#계산-필드-수식-formula)) |
 | 401 | 인증 실패 |
 | 403 | 플랜·권한·필드 수 제한 |
 | 404 | 잘못된 `type` / 존재하지 않는 `categoryName`·커스텀 오브젝트 정의 |
 | 409 | 같은 이름의 필드가 이미 존재 |
 | 429 | 레이트리밋 초과 |
+
+#### 계산 필드 수식 (`formula`)
+
+`formula`를 보내면 계산 필드가 생성되고, `type`에는 **수식 결과의 유형**을 지정합니다. 생성 응답은 필드 정의이며 계산값은 포함하지 않습니다. 값은 기존 레코드를 포함해 비동기로 계산되므로 레코드 조회로 확인합니다.
+
+```json
+{ "name": "딜 규모", "type": "string", "formula": "ifs({{딜.금액}} >= 10000000, \"대형\", {{딜.금액}} >= 1000000, \"중형\", True, \"소형\")" }
+```
+
+**참조 규칙**
+
+- `{{오브젝트 한글명.필드 이름}}` 형식입니다(예: `{{딜.금액}}`). `{{deal.금액}}`이나 중괄호 안쪽 공백(`{{ 딜.금액 }}`)은 400입니다.
+- 같은 오브젝트의 필드만 참조합니다. 다른 계산 필드와 사용자·팀·리드 목록·웹폼·복수 선택 유형은 참조할 수 없습니다. 단일 선택과 파이프라인 단계는 텍스트로 처리됩니다.
+
+**문법**
+
+- 산술 `+ - * /`(숫자끼리만), 비교 `== != > >= < <=`, 논리 `&& ||`, 리터럴 `True` `False` `"텍스트"` `1000`을 사용합니다.
+- `=` 비교, `!`, `%`, `^`, `null`은 지원하지 않습니다. 텍스트는 `+`가 아니라 `concat`·`join`으로 잇습니다.
+- 숫자에는 쉼표를 넣지 않습니다. 비교는 같은 유형끼리만 가능하며 `날짜`와 `날짜 (시간)`도 서로 다른 유형입니다.
+- 함수 이름은 대소문자를 구분하지 않습니다. 텍스트 비교(`==`, `contains`, `starts_with`)는 대소문자를 구분합니다.
+
+**함수**
+
+| 함수 | 결과 | 설명 · 예시 |
+|---|---|---|
+| `if(조건, 참값, 거짓값)` | 값 유형 | 두 값의 유형이 같아야 합니다. `choose_if`도 같은 인자를 받습니다. |
+| `ifs(조건1, 값1, 조건2, 값2, …)` | 값 유형 | 처음 참인 조건의 값. 모두 거짓이면 빈 값. 기본값은 마지막에 `True, 값`으로 넣습니다. |
+| `coalesce(값1, 값2, …)` | 값 유형 | 비어 있지 않은 첫 값. 0으로 나눈 결과도 빈 값으로 봅니다. |
+| `is_null(값)` | boolean | 빈 값 여부 |
+| `min` `max`(숫자, 숫자, …) | number | 2개 이상 |
+| `abs(숫자)` `power(숫자, 지수)` | number | `power(2, 10)` → `1024` |
+| `round` `round_up` `round_down`(숫자, 자릿수) | number | 자릿수는 필수 정수, 음수 가능. `round(1250, -2)` → `1300` |
+| `to_number(텍스트)` | number | |
+| `concat(값1, 값2, …)` | string | 텍스트·숫자. 하나라도 비면 결과가 빈 값입니다. |
+| `join(구분자, 값1, …)` | string | 텍스트·숫자. 빈 값은 건너뜁니다. |
+| `left` `right`(텍스트, 글자 수) | string | `left("abcdef", 3)` → `abc` |
+| `sub_string(텍스트, 시작, 길이)` | string | 시작은 0부터. `sub_string("abcdef", 1, 3)` → `bcd` |
+| `trim` `lowercase` `uppercase`(텍스트) | string | |
+| `replace(텍스트, 찾을 글자, 새 글자)` | string | 모두 바꿉니다. `replace("aaa","a","b")` → `bbb` |
+| `length(텍스트)` | number | 공백 포함 |
+| `contains` `starts_with`(텍스트, 찾을 글자) | boolean | |
+| `format_number(숫자, [자릿수])` | string | `format_number(1234567.891, 2)` → `1,234,567.89`. 자릿수 0~10 |
+| `format_currency(숫자, "통화 코드", [자릿수])` | string | `(1234.5, "USD")` → `$1,234.50`, `(1234.5, "KRW")` → `₩1,235`. 코드는 대문자 3글자 |
+| `number_to_korean(숫자)` | string | `12345000` → `일천이백삼십사만오천`. 소수는 반올림 |
+| `format_datetime(날짜, "형식")` | string | `"yyyy년 M월 d일"`, `"yyyy-MM-dd HH:mm"`. `날짜` 유형에는 시각 형식을 쓸 수 없습니다. |
+| `to_string(숫자·날짜)` | string | 날짜는 UTC 영문 전체 표기로 나오므로 `format_datetime`을 사용합니다. |
+| `new_date(연, 월, 일)` / `new_datetime(연, 월, 일, 시, 분)` | date / dateTime | 한국 시간 |
+| `year` `month` `day` `weekday`(날짜) | number | 한국 시간. `weekday`는 일요일 `0` ~ 토요일 `6` |
+| `hour` `minute`(날짜·시간) | number | 한국 시간. `날짜 (시간)` 유형만 |
+| `add_year` `add_month` `add_day` / `sub_…`(날짜, 숫자) | 입력과 같음 | |
+| `add_hour` `add_min` / `sub_…`(날짜·시간, 숫자) | dateTime | `날짜 (시간)` 유형만 |
+| `date_between(시작, 끝, "단위")` | number | 단위 `year` `month` `day` `hour` `minute`. 꽉 찬 기간만 세며, 시작이 더 늦으면 음수 |
+| `date_comp(날짜1, 날짜2)` | number | 두 날짜 차이(분). 순서와 관계없이 양수 |
+
+> **참고:** `date_between`은 끝나는 날을 세지 않습니다. 1/1~12/31은 `"month"`로 `11`이며, 종료일을 포함하려면 `add_day(끝, 1)`을 넣어 `12`를 얻습니다.
+
+> **참고:** `add_month`·`sub_month`·`add_year`는 없는 날짜를 말일로 맞추지 않고 다음 달로 넘깁니다. 3/31 + 1개월은 `5/1`, 3/31 - 1개월은 `3/3`입니다(2026년). `date_between`은 3/31~4/30을 1개월로 셉니다.
+
+> **참고:** 산술 연산과 `concat`·`max` 등에 빈 값이 섞이면 결과도 빈 값입니다. 빈 숫자는 `0`으로 처리되지 않으므로 필요하면 `coalesce({{딜.금액}}, 0)`으로 감쌉니다.
+
+> **참고:** `GET /v2/field/{type}`은 계산 필드를 결과 유형(`string` 등)으로만 반환해 일반 필드와 구분되지 않습니다. 계산 필드에 값을 쓰면 `400`과 `["계산 유형의 필드 [<이름>]는 수정 및 생성의 대상이 될 수 없습니다."]`를 반환합니다.
+
+**수식 에러** (`400`, `reason`은 문자열)
+
+| reason | 고치는 방법 |
+|---|---|
+| `수식 결과가 '숫자' 유형입니다. 계산 결과 유형도 '숫자' 유형으로 선택해 주세요` | `type`을 안내된 유형으로 변경 (텍스트=`string`, 숫자=`number`, 날짜=`date`, 날짜 (시간)=`dateTime`, True / False=`boolean`) |
+| `<함수> 함수는 지원하지 않습니다` | 위 표의 함수 사용 |
+| `<함수> 함수는 <n>개의 인자를 지원합니다` | 인자 개수 수정 |
+| `round 함수는 2번째 인자에서 정수 유형의 인자를 지원합니다` | 자릿수를 정수로 |
+| `소수점 자릿수는 0부터 10까지의 정수로 입력해 주세요` | `format_number`·`format_currency` 자릿수 수정 |
+| `지원하지 않는 통화 코드입니다. "KRW", "USD"처럼 대문자 세 글자로 입력해 주세요` | 통화 코드 수정 |
+| `지원하지 않는 단위입니다. "year", "month", "day", "hour", "minute" 중 하나로 입력해 주세요` | `date_between` 단위 수정 |
+| `"hour", "minute" 단위는 날짜 (시간) 유형끼리만 계산할 수 있습니다. …` | `day`·`month`·`year` 사용 |
+| `지원하지 않는 형식입니다. "yyyy-MM-dd", "yyyy년 M월 d일"처럼 입력해 주세요 (월은 대문자 M)` | `format_datetime` 형식 수정 |
+| `ifs 함수는 조건과 값을 번갈아 넣어 주세요` | 조건·값을 짝으로 |
+| `concat 함수에 날짜를 넣으려면 format_datetime(날짜, "yyyy-MM-dd")처럼 문자로 바꿔 주세요` | 날짜를 `format_datetime`으로 변환 (`join`도 동일) |
+| `<필드>은(는) 딜 유형에 존재하지 않는 필드의 이름입니다` | 필드 이름 확인 |
+| `딜 오브젝트의 계산 필드는 딜의 필드만 수식으로 사용할 수 있습니다` | 같은 오브젝트 필드만, 한글 오브젝트명으로 |
+| `<필드> 필드는 계산 유형입니다. 계산 유형은 다른 계산의 수식에 포함될 수 없습니다` | 원본 필드로 수식 작성 |
+| `올바르지 못한 수식입니다` | 문법 오류 또는 `/ 0`처럼 직접 0으로 나눈 수식 |
 
 ---
 
@@ -3964,7 +4045,7 @@ app.post('/webhook/salesmap', (req, res) => {
 커스텀 필드는 기본적으로 모두 수정 가능하지만, 아래 **집계·시스템 필드는 수정할 수 없습니다**(요청에 넣어도 반영되지 않음). 전체 목록은 `GET /v2/field/{type}`로 확인합니다.
 
 - **공통**: `RecordId`, `수정 날짜`, TODO 집계(`전체/완료/미완료 TODO`, `다음 TODO 날짜`), 딜 집계(`딜 개수`, `성사된/실패한/진행중 딜 개수`, `총 매출`), 노트/웹폼/이메일 관련 `최근 …` 필드, 시퀀스 집계(`누적 시퀀스 등록수`, `현재 진행중인 시퀀스 여부` 등).
-- **타입 기준 읽기전용**: `multiPeopleGroup`(고객 그룹), `multiLeadGroup`(리드 그룹), `multiTeam`(팀 — People/Org), `formula`(계산 필드), `multiAttachment`(첨부 파일).
+- **타입 기준 읽기전용**: `multiPeopleGroup`(고객 그룹), `multiLeadGroup`(리드 그룹), `multiTeam`(팀 — People/Org), `formula`(계산 필드 — 값을 쓰면 무시되지 않고 `400`을 반환), `multiAttachment`(첨부 파일).
 - **파이프라인 자동 생성 필드**(딜/리드): `{단계명}({파이프라인명})로 진입한 날짜 / 에서 보낸 누적 시간 / 에서 퇴장한 날짜` 등은 모두 읽기전용입니다.
 
 > **참고(딜 status):** `status`는 `"Won"`, `"Lost"`, `"In progress"`만 허용하며 대소문자를 구분합니다. `마감일`은 status가 `Won`/`Lost`일 때만 반영됩니다.
