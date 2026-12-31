@@ -65,7 +65,9 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 - **생성:** `object`를 `{name}` 또는 `{id}`로 지정하고 `name`을 입력하세요. 연결 사용자 소유의 나만 보기 뷰가 만들어집니다. 현재 선택된 뷰에서 표시 열·파이프라인 선택·정렬을 복사하지만 필터는 복사하지 않습니다. `filter`를 생략하거나 `null`로 보내면 조건 없이 생성되고, `sort`를 생략하면 복사한 정렬이 유지됩니다. 고정된 뷰가 20개 미만이면 새 뷰를 고정하고 선택하며, 20개 이상이면 고정하지 않고 기존 선택을 유지합니다.
 - **수정:** `object`와 같은 객체의 `view`를 각각 `{name}` 또는 `{id}`로 지정하고 `name`·`filter`·`sort` 중 하나 이상을 보내세요. 생략한 항목과 표시 열·공유 범위·파이프라인 선택·고정 상태는 그대로 둡니다. `filter: null`은 필터 전체를 제거하고, 새 조건을 보내면 기존 조건 전체를 교체합니다. 이름이나 필터를 포함하면 내 소유의 뷰만 수정할 수 있습니다. `sort`만 보내면 내가 볼 수 있는 공유 뷰도 바꿀 수 있으며, 그 뷰를 사용하는 다른 사람에게도 정렬 변경이 적용됩니다.
 
-`filter`에는 아래 검색·집계 절의 `all`·`any` 문법을 사용하세요. 같은 객체의 필드뿐 아니라 [지원되는 연결 객체의 필드](#mcp-related-field-filters)도 조건으로 저장할 수 있습니다. `my-overdue`와 암호화된 필드는 사용할 수 없으며, 선택 항목은 활성 항목만 지정할 수 있습니다. 예를 들어 “오늘 포함 최근 7일에 생성한 딜을 보여주는 나만 보기 뷰를 만들어 줘”라고 요청하면, 생성일에 `pastDays`와 `value: 6`을 적용할 수 있습니다. [상대 날짜 조건](#mcp-relative-date-filters)은 뷰를 조회할 때마다 한국 시간 기준으로 다시 계산합니다.
+견적 뷰에서 견적명을 조건으로 지정할 때는 `이름` 필드를 사용하세요. 노트에는 `이름` 필드가 없으므로 본문을 조건으로 지정할 때는 `텍스트` 필드를 사용하세요.
+
+`filter`에는 아래 검색·집계 절의 `all`·`any` 문법을 사용하세요. 같은 객체의 필드뿐 아니라 지원되는 [연결 객체의 필드](#mcp-related-field-filters)와 [연결 레코드 수](#mcp-related-count-filters)도 조건으로 저장할 수 있습니다. `my-overdue`와 암호화된 필드는 사용할 수 없으며, 선택 항목은 활성 항목만 지정할 수 있습니다. 예를 들어 “오늘 포함 최근 7일에 생성한 딜을 보여주는 나만 보기 뷰를 만들어 줘”라고 요청하면, 생성일에 `pastDays`와 `value: 6`을 적용할 수 있습니다. [상대 날짜 조건](#mcp-relative-date-filters)은 뷰를 조회할 때마다 한국 시간 기준으로 다시 계산합니다.
 
 `sort`는 같은 객체의 암호화되지 않은 텍스트·숫자·날짜·날짜 및 시간·단일 선택·체크박스 필드 하나를 지정합니다. 예: `{field: {name: "금액"}, direction: "desc"}`. 필드는 `{name}` 또는 `{id}`, 방향은 `asc` 또는 `desc`를 사용합니다. `null`로 정렬을 제거할 수는 없습니다.
 
@@ -77,11 +79,15 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 > 내가 담당하는 딜 중 금액이 100만 원 이상이거나 다음 할 일이 없는 딜을 찾아줘. 금액이 큰 순서로 보여줘.
 
+> 제목에 ‘갱신’이 들어간 할 일을 찾아서 총 몇 건인지도 알려줘.
+
 꼭 맞아야 하는 조건은 “내가 담당하는 딜 중”처럼 먼저 말하세요. 나머지 조건은 둘 다 맞아야 하는지, 하나만 맞아도 되는지 알려주세요.
 
 <details>
 
 <summary>도구를 직접 호출할 때</summary>
+
+검색·집계와 저장된 뷰에서 대표 필드로 조건을 걸 때는 딜·리드·고객·회사·상품은 `이름`, 할 일은 `제목`을 사용하세요. 커스텀 객체는 `salesmap-list-properties` 결과에서 `isPrimary`가 `true`인 필드의 이름이나 ID를 지정하세요.
 
 객체 검색·집계에서 모든 조건을 만족해야 하면 `filter`에 `{all: [조건1, 조건2]}`를 지정하세요. 여러 조건 그룹 중 하나만 만족해도 되면 `{any: [{all: [조건1]}, {all: [조건2]}]}`를 사용합니다. 그룹에 조건이 하나뿐이어도 `all`로 감싸야 합니다. `any`에는 최대 10개 그룹, 각 `all`에는 최대 20개 조건을 넣을 수 있습니다. 이 문법은 그룹 생성, 시퀀스 등록 대상 선택, 시퀀스별 등록 목록에서 지원하는 레코드 필터에도 적용됩니다.
 
@@ -148,9 +154,17 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 - **같은 이름의 후보가 여러 개라면:** 원하는 후보의 ID로 다시 지정하세요. 이름이 민감 정보로 설정된 상품도 ID를 사용하세요.
 - **그룹을 지정한다면:** 수동 고객·리드 그룹만 사용하세요. 저장된 구성원을 기준으로 비교하며 자동 추가 그룹의 규칙을 실행하지 않습니다.
 
-이 참조 형식은 각 도구가 해당 필드와 연산자를 지원할 때 사용할 수 있습니다. 자동 추가 그룹에서는 관계 필드 자체를 비교할 수 없지만, [연결 객체의 일반 필드](#mcp-related-field-filters)는 조건에 사용할 수 있습니다.
+이 참조 형식은 각 도구가 해당 필드와 연산자를 지원할 때 사용할 수 있습니다. 자동 추가 그룹에서는 관계 필드 자체를 비교할 수 없지만, [연결 객체의 일반 필드](#mcp-related-field-filters)와 [연결 레코드 수](#mcp-related-count-filters)는 조건에 사용할 수 있습니다.
 
 </details>
+
+### 선택 항목의 이름만 보일 때
+
+> 이번 달에 만든 딜의 유입 경로를 보여줘. 현재 선택 목록과 연결되지 않는 값은 빈칸과 구분해서 알려줘.
+
+레코드 검색·상세 조회, 저장된 뷰, 기한이 지난 내 할 일, 상품·견적 품목, 변경 이력에서 저장된 값에 맞는 선택 항목을 하나로 확정할 수 없어도 표시할 이름이 있으면 그 이름을 보여줍니다. 값이 비어 있는 것은 아닙니다.
+
+예를 들어 `{"id": null, "name": "기존 행사"}`에서 이름은 조회용입니다. 복수 선택에서는 배열 안의 각 항목을 확인하세요. 이 이름을 그대로 필터나 수정에 쓰지 말고, `salesmap-list-properties`로 해당 필드의 선택 목록을 확인한 뒤 사용할 항목의 ID를 지정하세요.
 
 ### 조회할 필드를 선택했는데 오류가 나면
 
@@ -359,7 +373,7 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 <a id="mcp-related-field-filters"></a>
 
-### 연결 객체의 필드로 검색·집계하기
+### 연결 객체의 필드와 레코드 수로 검색·집계하기
 
 > 메인 회사의 업종이 ‘IT/소프트웨어’인 딜을 찾아줘. 같은 조건의 딜 건수도 알려줘.
 
@@ -388,9 +402,35 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 예시 필터는 메인 회사의 업종이 일치하는 딜을 선택합니다. 연결 객체의 필드를 결과 열·정렬·합계·그룹 기준으로 지정하는 기능은 아닙니다. 검색·집계의 `appliedFilter`에는 적용된 관계의 ID와 이름도 표시됩니다.
 
-- 관계는 한 단계만 따라갈 수 있습니다. 암호화된 관계·필드, 연결 객체 안의 또 다른 관계 필드, 연결 개수는 이 문법으로 비교할 수 없습니다.
+- 관계는 한 단계만 따라갈 수 있습니다. 암호화된 관계·필드나 연결 객체 안의 또 다른 관계 필드는 비교할 수 없습니다.
 - 각 조건은 조회 권한이 있는 연결 레코드를 대상으로 따로 평가합니다. `all` 안에서도 서로 다른 연결 레코드가 각각의 조건을 만족할 수 있습니다. 불일치나 값 없음 조건에는 연결이 없는 원본 레코드도 포함될 수 있습니다. 할 일의 연결 조건은 대표 연결뿐 아니라 추가 연결도 확인합니다.
-- 이 문법은 저장된 뷰의 생성·수정, 수동·자동 추가 그룹 생성, 시퀀스 등록 대상 선택과 시퀀스별 등록 목록에도 적용됩니다. 그룹은 고객·리드, 시퀀스 등록 관련 필터는 고객·딜·리드에 사용할 수 있습니다. 각 도구의 기존 제한은 그대로 적용됩니다.
+
+<a id="mcp-related-count-filters"></a>
+
+#### 연결 레코드 수로 조건 지정하기
+
+> 조회할 수 있는 고객이 3명 이상 연결된 할 일을 찾아줘.
+
+`salesmap-list-associations`에서 원본 객체(예: 할 일)를 선택하고 `filter.count`가 `true`인 관계를 찾으세요. `filter`의 조건에 `association`을 `{name}` 또는 `{id}`로 지정하고, `field` 대신 `aggregation: "count"`를 사용합니다.
+
+```json
+{
+  "all": [
+    {
+      "association": {"name": "연결 고객"},
+      "aggregation": "count",
+      "operator": "gte",
+      "value": 3
+    }
+  ]
+}
+```
+
+`operator`는 `eq`·`gt`·`gte`·`lt`·`lte`, `value`는 0 이상의 정수입니다. 조회할 수 있는 연결 레코드가 없는 원본을 찾으려면 `eq`와 `0`을 사용하세요. 삭제되었거나 조회 권한이 없는 레코드는 세지 않으며, 같은 관계에 동일한 레코드가 여러 번 연결돼 있어도 한 번만 셉니다. 같은 `all`에 연결 객체의 필드 조건을 넣어도, 개수는 그 필드 조건을 충족한 레코드만이 아니라 해당 관계에서 조회할 수 있는 모든 레코드를 기준으로 계산합니다.
+
+이 조건은 검색·집계 대상을 고르는 데 쓰며, 연결 개수를 결과 열·정렬·합계·그룹 기준으로 지정하는 기능은 아닙니다. 검색·집계의 `appliedFilter`에는 관계 ID와 이름, `aggregation`, `operator`, `value`가 표시됩니다.
+
+- 두 조건 형태는 저장된 뷰의 생성·수정, 수동·자동 추가 그룹 생성, 시퀀스 등록 대상 선택과 시퀀스별 등록 목록에도 적용됩니다. 그룹은 고객·리드, 시퀀스 등록 관련 필터는 고객·딜·리드에 사용할 수 있습니다. 각 도구의 기존 제한은 그대로 적용됩니다.
 - 검색이나 시퀀스별 등록 목록의 이어보기에서 `INVALID_CURSOR`가 반환되면 첫 페이지부터 다시 조회하세요.
 
 </details>
@@ -511,6 +551,27 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 </details>
 
+### 할 일 일괄 삭제와 결과 확인
+
+> 방금 확인한 ‘계약 확인’과 ‘갱신 안내’ 두 건을 노트와 답글까지 삭제해줘. 연동된 캘린더 일정도 삭제 요청하고, 각 할 일이 삭제됐는지 알려줘.
+
+**반복 할 일을 삭제하면 모든 회차가 사라집니다.** 특정 회차만 지우려면 이 도구를 사용하지 마세요. 할 일에 작성한 노트와 답글도 함께 삭제됩니다. 연동된 캘린더에는 일정 삭제를 요청하지만, 할 일 삭제 결과만으로는 캘린더에서 삭제됐는지 알 수 없습니다.
+
+MCP 연결에 쓰기 동의가 필요합니다. 하나라도 조회하거나 수정할 권한이 없으면 요청 전체가 접수되지 않습니다. 제목이 같은 할 일이 여러 개라면 먼저 목록에서 대상을 확인하고 ID로 지정하세요.
+
+<details>
+<summary>직접 호출할 때</summary>
+
+`salesmap-batch-delete-objects`에 다음과 같이 요청하세요. `records`에는 제목(`name`)과 ID(`id`)를 섞어 최대 100건까지 지정할 수 있습니다. 같은 할 일은 한 번만 접수합니다.
+
+```json
+{"object":{"id":"todo"},"records":[{"name":"계약 확인"},{"name":"갱신 안내"}]}
+```
+
+`accepted`는 접수 상태입니다. 실행 시 권한을 다시 확인하므로 `operationId`로 `salesmap-get-delete-operation`을 호출하세요. `completed`이면 `records`에서 각 할 일의 결과를 확인하세요. `deleted`는 삭제 확인, `rejected`는 이 작업에서 삭제하지 않음, `outcome_unknown`은 삭제 여부 미확인입니다.
+
+</details>
+
 ### 고객·리드 그룹 관리
 
 > VIP 고객 그룹의 구성원을 보여줘. 그다음 홍길동 고객을 이 그룹에 추가해줘.
@@ -530,7 +591,7 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 <summary>도구를 직접 호출할 때</summary>
 
 - **조회:** `salesmap-list-object-groups`의 `groups[].type`으로 수동(`manual`)과 자동 추가(`auto`)를 구분합니다. 특정 자동 추가 그룹을 조회하면 그룹 정보만 반환합니다(`members: null`). 이는 구성원이 없다는 뜻이 아닙니다.
-- **자동 추가 그룹 생성:** `salesmap-create-object-group`에 `type: "auto"`와 `filter`를 지정하면 조건에 맞는 레코드가 자동으로 구성원이 됩니다. 예를 들어 생성일에 `pastDays`와 `value: 6`을 지정하면 평가하는 날 기준으로 오늘 포함 최근 7개 날짜에 생성된 고객을 고릅니다. `records`는 함께 지정할 수 없습니다. [연결 객체의 일반 필드](#mcp-related-field-filters)는 조건에 쓸 수 있지만, 관계 필드 자체는 비교할 수 없습니다. 단일·복수 선택 필드에는 활성 선택 항목만 지정할 수 있습니다. 선택 항목이 확인되었지만 비활성 상태라면 `INVALID_FILTER`가 반환되고 그룹은 생성되지 않습니다. `type`을 생략하면 수동 그룹을 생성합니다. 수동 그룹 생성에 쓰는 `filter`는 조건을 저장하는 대신 요청 시점에 조건에 맞는 레코드를 추가합니다.
+- **자동 추가 그룹 생성:** `salesmap-create-object-group`에 `type: "auto"`와 `filter`를 지정하면 조건에 맞는 레코드가 자동으로 구성원이 됩니다. 예를 들어 생성일에 `pastDays`와 `value: 6`을 지정하면 평가하는 날 기준으로 오늘 포함 최근 7개 날짜에 생성된 고객을 고릅니다. `records`는 함께 지정할 수 없습니다. [연결 객체의 일반 필드](#mcp-related-field-filters)와 [연결 레코드 수](#mcp-related-count-filters)는 조건에 쓸 수 있지만, 관계 필드 자체는 비교할 수 없습니다. 단일·복수 선택 필드에는 활성 선택 항목만 지정할 수 있습니다. 선택 항목이 확인되었지만 비활성 상태라면 `INVALID_FILTER`가 반환되고 그룹은 생성되지 않습니다. `type`을 생략하면 수동 그룹을 생성합니다. 수동 그룹 생성에 쓰는 `filter`는 조건을 저장하는 대신 요청 시점에 조건에 맞는 레코드를 추가합니다.
 - **구성원 직접 지정:** 수동 그룹 생성·구성원 추가·제거에는 `records`에 같은 객체 종류의 레코드를 1~100개 지정합니다. 예를 들어 `records: [{"name": "홍길동"}, {"id": "레코드 ID"}]`처럼 이름과 ID를 섞을 수 있습니다. 수동 그룹을 만들 때는 `records`와 `filter` 중 하나만 지정하고, 둘 다 생략하면 빈 그룹이 만들어집니다.
 
 수동·자동 추가 그룹을 생성할 때 `filter`에는 고객·리드의 필드 조건을 사용하세요. 할 일 전용 `my-overdue` 프리셋은 단독으로도, 조건 그룹 안에서도 사용할 수 없습니다.
@@ -745,7 +806,7 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 문서 열람(`documentView`)은 고객 활동에서만 조회할 수 있습니다. 딜에서 출발한다면 `salesmap-batch-read-objects`로 연결 고객을 찾은 뒤 각 고객의 활동을 조회하세요. 고객 활동은 딜 활동에 자동으로 합쳐지지 않으며, 고객의 열람 기록만으로 해당 딜의 문서를 열었다고 단정할 수 없습니다.
 
-활동 목록을 이어 볼 때는 `nextCursor`를 `cursor`에 넣고 처음 사용한 객체·레코드 지정 방식과 필터·정렬을 그대로 유지하세요. 처음에 이름을 썼다면 다음 페이지에서도 ID로 바꾸지 마세요.
+활동 목록을 이어 볼 때는 `nextCursor`를 `cursor`에 넣고 처음 사용한 객체·레코드 지정 방식과 필터·정렬을 그대로 유지하세요. 처음에 이름을 썼다면 다음 페이지에서도 ID로 바꾸지 마세요. 활동 ID를 직접 넣거나 커서를 수정하지 마세요. `INVALID_CURSOR`가 반환되면 `cursor`를 빼고 첫 페이지부터 다시 조회하세요.
 
 </details>
 
@@ -916,6 +977,25 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 </details>
 
+### 상품 일괄 삭제와 결과 확인
+
+> ‘구형 기본팩’과 ‘구형 확장팩’을 삭제해 줘. 견적에 연결된 상품은 그대로 두고, 작업이 끝나면 어떤 상품이 삭제됐고 어떤 상품이 남았는지 알려줘.
+
+**삭제한 상품은 복구할 수 없습니다.** 해당 상품의 노트·첨부파일·가져오기 이력 항목도 삭제되고, 상품을 참조하는 필터 조건이 바뀔 수 있습니다.
+
+MCP 연결에서 ‘조회 및 변경’에 동의해야 합니다. 조회하거나 수정할 수 없는 상품이 하나라도 있으면 요청 전체를 접수하지 않습니다. 반면 견적에 연결된 상품은 그 상품만 제외하고 나머지를 접수합니다. 접수 후에도 실행 전에 권한과 견적 연결을 다시 확인하므로 상품별 결과를 확인하세요.
+
+<details>
+<summary>도구를 직접 호출할 때</summary>
+
+`salesmap-batch-delete-objects`에서 `object`를 `{ "id": "product" }`로 지정하고 `records`에 상품 이름(`name`) 또는 ID(`id`)를 최대 100건까지 넣으세요. 같은 상품은 한 번만 접수합니다.
+
+- **접수:** 견적에 연결된 상품은 `rejected`에 `DELETION_BLOCKED`로 표시됩니다. `acceptedCount`가 0이면 작업이 생성되지 않아 `operationId`가 `null`입니다.
+- **결과:** `operationId`로 `salesmap-get-delete-operation`을 조회하세요. `completed`이면 `records`에서 상품별로 `deleted`(삭제 확인), `rejected`(이 작업에서 삭제하지 않음), `outcome_unknown`(삭제 여부 미확인)을 확인하세요. 접수 후 견적에 연결된 상품은 실행 결과에 `rejected`와 `DELETION_BLOCKED`로 표시됩니다.
+- **결과 미확인:** 상품 ID로 원본을 확인하세요. 조회되지 않아도 삭제됐다고 단정하거나 자동으로 다시 요청하지 마세요.
+
+</details>
+
 ### 상품을 선택해 견적 생성
 
 > 클라우드 전환 프로젝트에 ‘도입 견적’ 한 건을 만들어줘. 기존 상품 ‘도입 서비스’를 단가 500만원, 수량 1로 넣고 메인 견적으로 지정하지 마. 필수 추가 필드가 있으면 먼저 알려줘.
@@ -1045,7 +1125,7 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 <summary>도구를 직접 호출할 때</summary>
 
-- **등록:** `salesmap-create-sequence-enroll`에 시퀀스의 전체 이름 또는 ID와 객체 한 종류(고객·딜·리드)를 지정합니다. 대상은 레코드 목록(`records`), 고객·리드의 수동 그룹(`group`), 또는 [연결 객체의 필드](#mcp-related-field-filters)를 포함할 수 있는 필드 조건(`filter`) 중 하나로 지정하세요. 할 일 전용 `my-overdue` 프리셋은 단독으로도, 조건 그룹 안에서도 사용할 수 없습니다.
+- **등록:** `salesmap-create-sequence-enroll`에 시퀀스의 전체 이름 또는 ID와 객체 한 종류(고객·딜·리드)를 지정합니다. 대상은 레코드 목록(`records`), 고객·리드의 수동 그룹(`group`), 또는 [연결 객체의 필드](#mcp-related-field-filters)와 [연결 레코드 수](#mcp-related-count-filters)를 포함할 수 있는 필드 조건(`filter`) 중 하나로 지정하세요. 할 일 전용 `my-overdue` 프리셋은 단독으로도, 조건 그룹 안에서도 사용할 수 없습니다.
   - `records`에는 전체 이름 또는 ID로 최대 100건을 지정합니다. 동명이면 후보 ID를 사용하세요. 없는 레코드나 조회할 수 없는 레코드가 섞이면 전체 요청이 거절됩니다.
   - `group`·`filter`는 조회할 수 있는 레코드만 대상으로 하며 최대 25,000건을 지원합니다. 대상이 없으면 접수되지 않습니다. 자동 추가 그룹은 `group`으로 지정할 수 없으므로, 해당 조건으로 대상을 고르려면 `filter`를 직접 지정하세요. `filter`의 상대 날짜는 각 요청 시각의 한국 날짜를 기준으로 해석합니다.
   - **미리보기 → 접수:** `records`·`group`·`filter` 모두 첫 요청에서 `expectedCount`를 생략하면 `totalCount`와 제외 예상 건수(`excludedCount`)를 반환하고 등록하지 않습니다(`acceptedCount: null`). 이때 시퀀스 활성 여부나 단계 오류는 확인하지 않습니다. 사용자가 확인하면 같은 입력에 `totalCount`를 `expectedCount`로 넣어 다시 요청하세요. 건수가 달라지면 `COUNT_MISMATCH`로 거절하며, 건수가 같아도 같은 레코드가 유지된다는 보장은 없습니다. 기존에 `records`로 한 번에 접수하던 호출도 이 절차로 바꾸세요.
@@ -1059,7 +1139,7 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
   - **알림톡 접수 거부:** 진행 중인 시퀀스에서 발송 공급사가 알림톡 접수를 거부하면 해당 등록은 오류(`status: "error"`)로 종료됩니다. 시퀀스별 목록에서 상세 사유(`detailStatus`)를 확인할 수 있습니다. 접수 거부는 `systemError`로 기록되지만, 우선순위가 높은 기존 사유는 유지될 수 있습니다. 타임라인에 발송 기록이 없다는 것만으로 접수 거부를 판단하지 말고 등록 상태를 확인하세요.
   - **삭제 후 이력:** 삭제된 레코드 자체가 아닌 시퀀스를 기준으로 조회하세요. 시퀀스와 남아 있는 연결 레코드의 조회 권한이 있으면 등록 이력을 볼 수 있습니다. 삭제된 연결의 `people`·`deal`·`lead` 참조는 `null`입니다. `peopleDeletedAt`·`dealDeletedAt`·`leadDeletedAt`에는 각각 기록된 삭제 시각(UTC ISO 8601)이 들어가며, 기록이 없으면 `null`입니다. 등록 ID로 타임라인을 조회하면 고객 삭제 전에 보존된 이메일 열람·링크 클릭도 이메일 조회 권한 범위에서 확인할 수 있습니다.
   - **등록 자체의 조건:** `status`와 `detailStatus`는 응답과 같은 영문 값을 배열로 받습니다(예: `status: ["inProgress"]`). 삭제로 중단된 등록은 `status: ["stopped"]`로, 삭제 사유는 `detailStatus`의 `peopleDeleted`·`dealDeleted`·`leadDeleted`로 좁힐 수 있습니다. 각 배열 안에서는 하나만 일치해도 되지만, 별도로 지정한 조건은 모두 충족해야 합니다. `startDate`와 `endDate`는 단계의 실행 시각이 아니라 **등록 시각**의 시작·종료 경계입니다. UTC ISO 8601(`Z`)로 보내며 양쪽 경계값을 포함합니다.
-  - **연결 레코드 조건:** `people`·`deal`·`lead`에 각 객체의 `salesmap-search-objects` 필터 문법을 사용합니다. 필드는 `{name}` 또는 `{id}`로 지정하고, 조건을 모두 충족하려면 `all`, 조건 그룹 중 하나를 충족하려면 `any`를 사용합니다. 할 일 전용 `my-overdue` 프리셋은 단독으로도, 조건 그룹 안에서도 사용할 수 없습니다. 볼 수 있는 연결 레코드만 일치하며, 조건을 건 객체의 연결이 삭제되었거나 없으면 해당 등록은 제외됩니다. 그 연결 레코드에서 다시 지원되는 관계의 일반 필드를 비교하려면 각 조건에 [`association`](#mcp-related-field-filters)을 지정하세요.
+  - **연결 레코드 조건:** `people`·`deal`·`lead`에 각 객체의 `salesmap-search-objects` 필터 문법을 사용합니다. 필드는 `{name}` 또는 `{id}`로 지정하고, 조건을 모두 충족하려면 `all`, 조건 그룹 중 하나를 충족하려면 `any`를 사용합니다. 할 일 전용 `my-overdue` 프리셋은 단독으로도, 조건 그룹 안에서도 사용할 수 없습니다. 볼 수 있는 연결 레코드만 일치하며, 조건을 건 객체의 연결이 삭제되었거나 없으면 해당 등록은 제외됩니다. 그 연결 레코드에서 지원되는 관계의 일반 필드나 [연결 레코드 수](#mcp-related-count-filters)를 비교하려면 각 조건에 [`association`](#mcp-related-field-filters)을 지정하세요.
   - **이어보기:** 목록은 50개씩 반환됩니다. `nextCursor`를 `cursor`에 넣고 시퀀스 지정 방식과 조건을 첫 요청과 동일하게 유지하세요. 처음 해석한 필드·값 참조와 상대 날짜의 기준 시각을 유지하지만, 권한은 다시 확인하며 결과 전체가 고정되지는 않습니다. `LIMIT_EXCEEDED`로 이어보기 커서를 받을 수 없으면 이름 조건을 줄이거나 참조 ID를 사용해 첫 페이지부터 조회하세요.
   - **기존 호출 전환:** `conditionList`(`association` 포함)는 더 이상 지원하지 않습니다. 위 입력 형식으로 바꾸고 기존 커서는 재사용하지 말고 첫 페이지부터 조회하세요. 이전에 서로 다른 종류의 조건을 하나의 OR로 묶었다면, 새 입력에서는 해당 조건을 별도 조회해야 합니다.
 - **상태 변경·해제 대상 지정:** `sequence`에 이름(`{"name":"미팅 후속 안내"}`) 또는 시퀀스 ID(`{"id":"시퀀스 ID"}`) 중 하나를 넣습니다. 기존 호출의 `"sequenceId":"시퀀스 ID"`는 `"sequence":{"id":"시퀀스 ID"}`로 바꾸세요. 기존 `sequenceId` 키는 더 이상 지원하지 않습니다. `enrollmentIds`에는 같은 시퀀스에 속한 **등록 ID**(`enrollments[].id`)를 넣습니다. 시퀀스 ID나 고객·딜·리드 ID가 아니며, 한 건도 배열로 전달합니다(최대 100건).
@@ -1077,7 +1157,7 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 기존 호출을 직접 사용하는 경우 `salesmap-list-sequence-enrollments`는 `salesmap-list-sequence-enroll`로 바꾸세요. 기존 해제 도구(`salesmap-batch-delete-sequence-enrollments`, 더 이전의 `salesmap-batch-disenroll-sequence`)는 `salesmap-delete-sequence-enroll`로 바꾸세요.
 
-시퀀스에 등록된 고객·딜·리드도 다른 삭제 제한이 없다면 `salesmap-delete-object`로 삭제를 요청할 수 있습니다. `records`에는 같은 종류의 레코드를 최대 100개까지 전체 이름(`{name}`) 또는 ID(`{id}`)로 지정합니다. 기존 `records: [{id: …}]` 호출도 그대로 쓸 수 있고, 이름과 ID가 같은 레코드를 가리키면 한 번만 접수합니다. 그룹 구성원 지정과 마찬가지로 대소문자와 앞뒤 공백을 무시한 전체 이름으로 찾습니다. `AMBIGUOUS_REFERENCE`가 반환되면 후보에서 확인한 ID로 지정하세요. 이름을 하나로 확정할 수 없거나 조회·수정할 수 없는 대상이 하나라도 있으면 전체 요청을 접수하지 않습니다.
+시퀀스에 등록된 고객·딜·리드도 다른 삭제 제한이 없다면 `salesmap-batch-delete-objects`로 삭제를 요청할 수 있습니다. `records`에는 같은 종류의 레코드를 최대 100개까지 전체 이름(`{name}`) 또는 ID(`{id}`)로 지정합니다. 기존 `records: [{id: …}]` 호출도 그대로 쓸 수 있고, 이름과 ID가 같은 레코드를 가리키면 한 번만 접수합니다. 그룹 구성원 지정과 마찬가지로 대소문자와 앞뒤 공백을 무시한 전체 이름으로 찾습니다. `AMBIGUOUS_REFERENCE`가 반환되면 후보에서 확인한 ID로 지정하세요. 이름을 하나로 확정할 수 없거나 조회·수정할 수 없는 대상이 하나라도 있으면 전체 요청을 접수하지 않습니다.
 
 삭제가 실행되면 진행 중·일시 정지·실패 등록은 `stopped`로 전환되어 남은 단계가 실행되지 않습니다. 이미 시작된 발송은 끝날 수 있으며, 등록·단계 이력과 기존 완료 사유는 보존됩니다. 딜·리드에 연결된 고객이나 고객·딜·리드가 연결된 회사는 여전히 `DELETION_BLOCKED`로 제외됩니다. 접수는 삭제 완료가 아니므로 `operationId`로 `salesmap-get-delete-operation`을 호출해 결과를 확인하세요.
 
@@ -1237,7 +1317,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-list-objects` | 사용할 수 있는 객체 종류, 객체별 지원 도구(`supportedTools`)와 활동 유형(`supportedEngagementTypes`) 확인. 예: 기존 필드 설정 수정, 저장된 뷰 목록·레코드 조회 및 뷰 생성·수정, 리드 일괄 전환, 할 일 발생 일정 조회, 노트 일괄 삭제, 레코드 첨부파일 읽기, 고객·딜·리드의 시퀀스 등록 조회·접수 도구, 고객의 시퀀스 단계·예약 조회 도구. 도구 목록을 안내하며 등록 내역이나 예약을 직접 조회하지 않음 |
 | `salesmap-list-views` | 지정한 객체에서 현재 연결 사용자가 볼 수 있는 저장된 뷰의 이름·ID, 공유 범위, 고정 여부 조회 |
 | `salesmap-list-properties` | 딜·고객 등의 전체 필드 안내, 이름 부분 검색(`query`), 전체 이름·ID로 필드 하나 지정(`field`). 생성 시 직접 채울 필드(`createObjectRequirement`), 일괄 수정 모드(`batchUpdate.modes`), 조회·검색 조건·정렬·집계 지원 여부(`aggregate.groupBy` 포함), 상품 검색·목록 및 견적·견적 품목의 기본 반환 필드 확인. 참조 필터의 허용 연산자는 `search.operators`, 값 형식은 `search.valueDescription`에서 확인 |
-| `salesmap-list-associations` | 딜·할 일·리드·고객·회사·커스텀 객체에서 관계별 검색 결과·상세 조회 표시 가능 여부(`readable`), 일괄 수정 모드(`batchUpdate.modes`), 연결 객체 필터 지원 여부(`filter.fields`) 확인 |
+| `salesmap-list-associations` | 딜·할 일·리드·고객·회사·커스텀 객체에서 관계별 검색 결과·상세 조회 표시 가능 여부(`readable`), 일괄 수정 모드(`batchUpdate.modes`), 연결 필드(`filter.fields`)와 연결 수(`filter.count`) 조건 지원 여부 확인 |
 | `salesmap-get-pipelines` | 파이프라인·단계 목록과 단계별 정체 기준 일수 확인. 딜 단계는 단계 구분, 상태 연동 여부, 사유 작성 설정(`requiresFailureReason`)도 확인 |
 | `salesmap-list-users` | 워크스페이스의 사용자와 현재 상태 확인 |
 | `salesmap-list-teams` | 팀과 직접 소속된 멤버 조회. 하위 팀 멤버는 포함하지 않음 |
@@ -1246,10 +1326,10 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 
 | 도구 | 할 수 있는 일 |
 | --- | --- |
-| `salesmap-search-objects` | 조건에 맞는 딜·할 일·리드·고객·회사·상품·커스텀 객체 검색·정렬. 상품 외에는 `associationList`로 연결 레코드도 함께 조회. 지원되는 연결 레코드·팀·웹폼·시퀀스·상품·수동 그룹 참조, 통계 필드와 [연결 객체의 필드](#mcp-related-field-filters)도 조건으로 사용 가능. [딜의 종료 당시 단계와 리드의 최근 딜 단계](#mcp-filter-by-derived-stage)와 [상대 날짜](#mcp-relative-date-filters)로도 검색 가능. 할 일은 종일 여부와 반복 규칙 반환. 이어보기에서는 첫 요청의 입력과 생략 여부 유지. 반환 필드 선택 오류의 위치와 조회 불가 필드 확인 가능 |
+| `salesmap-search-objects` | 조건에 맞는 딜·할 일·리드·고객·회사·상품·커스텀 객체 검색·정렬. 상품 외에는 `associationList`로 연결 레코드도 함께 조회. 지원되는 연결 레코드·팀·웹폼·시퀀스·상품·수동 그룹 참조, 통계 필드, [연결 객체의 필드](#mcp-related-field-filters)와 [연결 레코드 수](#mcp-related-count-filters)도 조건으로 사용 가능. [딜의 종료 당시 단계와 리드의 최근 딜 단계](#mcp-filter-by-derived-stage)와 [상대 날짜](#mcp-relative-date-filters)로도 검색 가능. 할 일은 종일 여부와 반복 규칙 반환. 이어보기에서는 첫 요청의 입력과 생략 여부 유지. 반환 필드 선택 오류의 위치와 조회 불가 필드 확인 가능 |
 | `salesmap-read-view` | 저장된 조건·정렬·표시 열·파이프라인 선택을 적용해 뷰의 레코드와 셀 값 조회. 페이지당 최대 50건이며 조건·정렬·필드 덮어쓰기는 지원하지 않음 |
-| `salesmap-batch-read-objects` | 딜·할 일·리드·고객·회사·커스텀 객체의 상세 정보와 선택한 관계의 연결 데이터 조회. 검색 결과의 관계별 `nextCursor`로 연결 목록 이어보기 가능. 적용된 관계 정보(`appliedAssociationList`)에는 일괄 수정 모드와 연결 객체 필터 지원 여부(`filter.fields`)가 포함됨. 할 일은 종일 여부와 반복 규칙을 반환하며 대표 연결은 `isMain`으로 표시. 반환 필드 선택 오류의 위치와 조회 불가 필드 확인 가능 |
-| `salesmap-aggregate-objects` | 딜·할 일·리드·고객·회사·상품·커스텀 객체의 개수·숫자 합계·그룹별 현황 집계. 지원하는 텍스트 필드는 저장된 값 그대로 그룹화. 검색과 같은 참조·[상대 날짜](#mcp-relative-date-filters)·[연결 객체 필드](#mcp-related-field-filters) 조건과 통계 필드(딜의 종료 당시 단계, 리드의 최근 딜 단계 등)로 집계 대상을 좁힐 수 있음. 상품 금액은 원화 등록 가격이며 매출 집계는 지원하지 않음 |
+| `salesmap-batch-read-objects` | 딜·할 일·리드·고객·회사·커스텀 객체의 상세 정보와 선택한 관계의 연결 데이터 조회. 검색 결과의 관계별 `nextCursor`로 연결 목록 이어보기 가능. 적용된 관계 정보(`appliedAssociationList`)에는 일괄 수정 모드와 연결 필드(`filter.fields`)와 연결 수(`filter.count`) 조건 지원 여부가 포함됨. 할 일은 종일 여부와 반복 규칙을 반환하며 대표 연결은 `isMain`으로 표시. 반환 필드 선택 오류의 위치와 조회 불가 필드 확인 가능 |
+| `salesmap-aggregate-objects` | 딜·할 일·리드·고객·회사·상품·커스텀 객체의 개수·숫자 합계·그룹별 현황 집계. 지원하는 텍스트 필드는 저장된 값 그대로 그룹화. 검색과 같은 참조·[상대 날짜](#mcp-relative-date-filters)·[연결 객체 필드](#mcp-related-field-filters)와 [연결 레코드 수](#mcp-related-count-filters) 조건과 통계 필드(딜의 종료 당시 단계, 리드의 최근 딜 단계 등)로 집계 대상을 좁힐 수 있음. 상품 금액은 원화 등록 가격이며 매출 집계는 지원하지 않음 |
 | `salesmap-get-my-overdue-todos` | 현재 사용자가 담당한 이전 7일의 미완료·비반복 할 일 조회. 한국 시간 오늘은 제외. 종일 여부를 반환하며 반복 규칙은 `null` |
 | `salesmap-list-todo-occurrences` | 할 일 한 건의 기간별 발생 일정 조회. 조회 기간에 걸치는 반복·비반복 일정의 시작·종료 시각 반환 |
 | `salesmap-get-stage-durations` | 딜·리드의 단계별 체류시간 조회. 종료된 방문의 누적 시간과 현재 방문에서 경과한 시간을 구분 |
@@ -1260,7 +1340,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-list-sequence-enroll` | 레코드 기준: 고객·딜·리드 중 한 건을 지정해 시퀀스 등록 내역과 상태 조회 |
 | `salesmap-list-sequence-schedules` | 여러 고객 기준: 한 번에 고객 1~50명을 지정해 조회 가능한 등록의 상태·현재/다음 단계와 저장된 작업 예약 시각 확인. 발송 이력 조회나 실행은 하지 않음 |
 | `salesmap-list-sequence-enroll-exclusions` | 등록 미리보기 또는 실제 접수의 `excludedResultId`로 당시 제외 대상과 사유를 조회. 50건씩 이어보기, 24시간 보관 |
-| `salesmap-list-enrollments-by-sequence` | 시퀀스 기준: `status`·`detailStatus`, 등록 시각 범위(`startDate`·`endDate`), 연결 레코드 필드 조건(`people`·`deal`·`lead`, 지원 필드의 이름·ID 참조, [상대 날짜](#mcp-relative-date-filters), [연결 객체의 필드](#mcp-related-field-filters) 사용 가능, 할 일 프리셋 제외)으로 등록 목록 조회. 삭제된 연결의 참조는 `null`이며, 기록된 삭제 시각을 함께 반환 |
+| `salesmap-list-enrollments-by-sequence` | 시퀀스 기준: `status`·`detailStatus`, 등록 시각 범위(`startDate`·`endDate`), 연결 레코드 필드 조건(`people`·`deal`·`lead`, 지원 필드의 이름·ID 참조, [상대 날짜](#mcp-relative-date-filters), [연결 객체의 필드](#mcp-related-field-filters)와 [연결 레코드 수](#mcp-related-count-filters) 사용 가능, 할 일 프리셋 제외)으로 등록 목록 조회. 삭제된 연결의 참조는 `null`이며, 기록된 삭제 시각을 함께 반환 |
 | `salesmap-list-sequence-enrollment-timeline` | 등록 ID로 현재 상태와 조회 가능한 발송·반응 이력 확인. 고객 삭제 후에도 보존된 이메일 열람·링크 클릭 조회 가능 |
 | `salesmap-list-webforms` | 웹폼 목록과 기본 정보 조회 |
 | `salesmap-read-webform` | 기존 웹폼 한 개의 설정과 입력 항목 조회. 종속 항목의 표시 조건도 확인 가능. 제출 내역과 기본 답변 값은 반환하지 않음 |
@@ -1282,8 +1362,8 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 
 | 도구 | 할 수 있는 일 |
 | --- | --- |
-| `salesmap-create-view` | 이름과 선택한 필터·정렬로 나만 보기 뷰 한 개 생성. [상대 날짜](#mcp-relative-date-filters) 및 [연결 객체의 필드](#mcp-related-field-filters) 조건 저장 가능. `partial`이면 다시 생성하지 말고 반환된 뷰를 확인 |
-| `salesmap-update-view` | 저장된 뷰의 이름·필터·정렬 중 지정한 항목만 수정. [상대 날짜](#mcp-relative-date-filters)와 [연결 객체의 필드](#mcp-related-field-filters)를 포함한 필터와 이름은 내 소유 뷰만, 정렬만 바꿀 때는 조회 가능한 공유 뷰도 가능 |
+| `salesmap-create-view` | 이름과 선택한 필터·정렬로 나만 보기 뷰 한 개 생성. [상대 날짜](#mcp-relative-date-filters), [연결 객체의 필드](#mcp-related-field-filters), [연결 레코드 수](#mcp-related-count-filters) 조건 저장 가능. `partial`이면 다시 생성하지 말고 반환된 뷰를 확인 |
+| `salesmap-update-view` | 저장된 뷰의 이름·필터·정렬 중 지정한 항목만 수정. [상대 날짜](#mcp-relative-date-filters)와 [연결 객체의 필드](#mcp-related-field-filters)·[연결 레코드 수](#mcp-related-count-filters)를 포함한 필터와 이름은 내 소유 뷰만, 정렬만 바꿀 때는 조회 가능한 공유 뷰도 가능 |
 | `salesmap-update-webform` | 기존 웹폼 한 개의 기본 설정과 입력 항목의 질문·도움말·필수 여부를 부분 수정. 웹폼 생성이나 입력 항목 추가·삭제는 지원하지 않음 |
 | `salesmap-create-object` | 딜·리드·고객·회사·상품·커스텀 객체 중 한 종류의 레코드를 최대 100건 생성. `CREATION_RESULT_UNAVAILABLE`이면 다시 생성하지 말고 세일즈맵 화면에서 확인 |
 | `salesmap-batch-convert-leads` | 지정한 딜 단계로 리드를 일괄 전환하도록 접수. 원본 리드는 남기고 새 딜과 연결 |
@@ -1299,9 +1379,9 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-update-property` | 기존 필드 한 건의 이름·설명 수정, 단일·복수 선택 항목 추가·이름 변경·활성 상태 변경. 쓰기 동의와 필드 관리 수정 권한 필요. 필드·항목 삭제는 지원하지 않음 |
 | `salesmap-batch-update-objects` | 딜·리드·고객·회사·상품·커스텀 객체에 동일한 필드 변경을 일괄 접수. 대상 필드·관계가 지원하는 모드로 교체하거나 복수 값을 추가. 할 일·노트·견적 수정은 지원하지 않음 |
 | `salesmap-get-update-operation` | 접수한 일괄 수정의 진행 상태와 처리 결과 확인 |
-| `salesmap-delete-object` | 딜·리드·고객·회사·커스텀 객체의 레코드를 `records`에 이름 또는 ID로 지정해 삭제 접수. 시퀀스 등록만으로는 삭제 대상에서 제외하지 않음 |
-| `salesmap-get-delete-operation` | `operationId`로 본인이 접수한 레코드·노트·시퀀스 삭제 작업의 진행 상태와 항목별 결과 확인 |
-| `salesmap-create-sequence-enroll` | 레코드 목록·수동 그룹·필드 조건(지원 필드의 이름·ID 참조, [상대 날짜](#mcp-relative-date-filters), [연결 객체의 필드](#mcp-related-field-filters) 사용 가능, 할 일 프리셋 제외)으로 미리보기 후 시퀀스에 등록 접수. 단계 오류가 있으면 접수하지 않음. 제외 건수는 `excludedCount`, 사유 조회용 ID는 `excludedResultId`로 반환 |
+| `salesmap-batch-delete-objects` | 딜·리드·고객·회사·할 일·상품·커스텀 객체 중 한 종류를 선택해 최대 100건 삭제 접수. `records`에 이름(할 일은 제목) 또는 ID 지정. 견적에 연결된 상품은 제외하며, 시퀀스 등록만으로는 삭제 대상에서 제외하지 않음 |
+| `salesmap-get-delete-operation` | `operationId`로 본인이 접수한 레코드(할 일·상품 포함)·노트·시퀀스 삭제 작업의 진행 상태와 항목별 결과 확인 |
+| `salesmap-create-sequence-enroll` | 레코드 목록·수동 그룹·필드 조건(지원 필드의 이름·ID 참조, [상대 날짜](#mcp-relative-date-filters), [연결 객체의 필드](#mcp-related-field-filters)와 [연결 레코드 수](#mcp-related-count-filters) 사용 가능, 할 일 프리셋 제외)으로 미리보기 후 시퀀스에 등록 접수. 단계 오류가 있으면 접수하지 않음. 제외 건수는 `excludedCount`, 사유 조회용 ID는 `excludedResultId`로 반환 |
 | `salesmap-update-sequence-enroll` | 시퀀스를 이름 또는 ID로 지정하고 등록 ID 배열의 상태를 `pause`·`inProgress`·`complete`로 변경. 완료 사유는 `detailStatus`로 지정 |
 | `salesmap-delete-sequence-enroll` | 시퀀스를 이름 또는 ID로 지정하고 등록 ID 배열을 일괄 해제. 연결된 레코드는 삭제하지 않음 |
 
@@ -1310,7 +1390,7 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | 도구 | 할 수 있는 일 |
 | --- | --- |
 | `salesmap-list-object-groups` | 수동·자동 추가 그룹 조회. 구성원 목록은 수동 그룹만 반환 |
-| `salesmap-create-object-group` | 수동 그룹 한 개를 만들고 선택적으로 `records`(이름 또는 ID)나 조건으로 구성원을 추가하거나, 조건으로 자동 추가 그룹 한 개 생성. 두 유형 모두 [상대 날짜](#mcp-relative-date-filters)와 [연결 객체의 일반 필드](#mcp-related-field-filters)로 조건 지정 가능. 수동 그룹의 조건은 지원 필드의 이름·ID 참조 가능. 자동 추가 그룹의 저장 조건에는 활성 선택 항목만 지정할 수 있고 관계 필드 자체는 비교할 수 없음. 할 일 프리셋은 두 유형 모두 사용 불가 |
+| `salesmap-create-object-group` | 수동 그룹 한 개를 만들고 선택적으로 `records`(이름 또는 ID)나 조건으로 구성원을 추가하거나, 조건으로 자동 추가 그룹 한 개 생성. 두 유형 모두 [상대 날짜](#mcp-relative-date-filters)와 [연결 객체의 일반 필드](#mcp-related-field-filters)와 [연결 레코드 수](#mcp-related-count-filters)로 조건 지정 가능. 수동 그룹의 조건은 지원 필드의 이름·ID 참조 가능. 자동 추가 그룹의 저장 조건에는 활성 선택 항목만 지정할 수 있고 관계 필드 자체는 비교할 수 없음. 할 일 프리셋은 두 유형 모두 사용 불가 |
 | `salesmap-add-to-object-group` | `records`에 이름 또는 ID를 지정해 수동 그룹에 구성원 추가 |
 | `salesmap-remove-from-object-group` | `records`에 이름 또는 ID를 지정해 수동 그룹에서 구성원 제거. 레코드는 삭제하지 않음 |
 | `salesmap-update-object-group` | 수동·자동 추가 그룹의 이름·담당자 변경. 수동 그룹은 `replaceRecords`(이름 또는 ID)로 구성원 전체 교체 가능 |
