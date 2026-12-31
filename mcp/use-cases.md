@@ -517,6 +517,27 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 </details>
 
+### 할 일 일괄 삭제와 결과 확인
+
+> 방금 확인한 ‘계약 확인’과 ‘갱신 안내’ 두 건을 노트와 답글까지 삭제해줘. 연동된 캘린더 일정도 삭제 요청하고, 각 할 일이 삭제됐는지 알려줘.
+
+**반복 할 일을 삭제하면 모든 회차가 사라집니다.** 특정 회차만 지우려면 이 도구를 사용하지 마세요. 할 일에 작성한 노트와 답글도 함께 삭제됩니다. 연동된 캘린더에는 일정 삭제를 요청하지만, 할 일 삭제 결과만으로는 캘린더에서 삭제됐는지 알 수 없습니다.
+
+MCP 연결에 쓰기 동의가 필요합니다. 하나라도 조회하거나 수정할 권한이 없으면 요청 전체가 접수되지 않습니다. 제목이 같은 할 일이 여러 개라면 먼저 목록에서 대상을 확인하고 ID로 지정하세요.
+
+<details>
+<summary>직접 호출할 때</summary>
+
+`salesmap-batch-delete-objects`에 다음과 같이 요청하세요. `records`에는 제목(`name`)과 ID(`id`)를 섞어 최대 100건까지 지정할 수 있습니다. 같은 할 일은 한 번만 접수합니다.
+
+```json
+{"object":{"id":"todo"},"records":[{"name":"계약 확인"},{"name":"갱신 안내"}]}
+```
+
+`accepted`는 접수 상태입니다. 실행 시 권한을 다시 확인하므로 `operationId`로 `salesmap-get-delete-operation`을 호출하세요. `completed`이면 `records`에서 각 할 일의 결과를 확인하세요. `deleted`는 삭제 확인, `rejected`는 이 작업에서 삭제하지 않음, `outcome_unknown`은 삭제 여부 미확인입니다.
+
+</details>
+
 ### 고객·리드 그룹 관리
 
 > VIP 고객 그룹의 구성원을 보여줘. 그다음 홍길동 고객을 이 그룹에 추가해줘.
@@ -1083,7 +1104,7 @@ description: 연결한 AI에 영업 현황 조회, 노트 작성, 견적 생성 
 
 기존 호출을 직접 사용하는 경우 `salesmap-list-sequence-enrollments`는 `salesmap-list-sequence-enroll`로 바꾸세요. 기존 해제 도구(`salesmap-batch-delete-sequence-enrollments`, 더 이전의 `salesmap-batch-disenroll-sequence`)는 `salesmap-delete-sequence-enroll`로 바꾸세요.
 
-시퀀스에 등록된 고객·딜·리드도 다른 삭제 제한이 없다면 `salesmap-delete-object`로 삭제를 요청할 수 있습니다. `records`에는 같은 종류의 레코드를 최대 100개까지 전체 이름(`{name}`) 또는 ID(`{id}`)로 지정합니다. 기존 `records: [{id: …}]` 호출도 그대로 쓸 수 있고, 이름과 ID가 같은 레코드를 가리키면 한 번만 접수합니다. 그룹 구성원 지정과 마찬가지로 대소문자와 앞뒤 공백을 무시한 전체 이름으로 찾습니다. `AMBIGUOUS_REFERENCE`가 반환되면 후보에서 확인한 ID로 지정하세요. 이름을 하나로 확정할 수 없거나 조회·수정할 수 없는 대상이 하나라도 있으면 전체 요청을 접수하지 않습니다.
+시퀀스에 등록된 고객·딜·리드도 다른 삭제 제한이 없다면 `salesmap-batch-delete-objects`로 삭제를 요청할 수 있습니다. `records`에는 같은 종류의 레코드를 최대 100개까지 전체 이름(`{name}`) 또는 ID(`{id}`)로 지정합니다. 기존 `records: [{id: …}]` 호출도 그대로 쓸 수 있고, 이름과 ID가 같은 레코드를 가리키면 한 번만 접수합니다. 그룹 구성원 지정과 마찬가지로 대소문자와 앞뒤 공백을 무시한 전체 이름으로 찾습니다. `AMBIGUOUS_REFERENCE`가 반환되면 후보에서 확인한 ID로 지정하세요. 이름을 하나로 확정할 수 없거나 조회·수정할 수 없는 대상이 하나라도 있으면 전체 요청을 접수하지 않습니다.
 
 삭제가 실행되면 진행 중·일시 정지·실패 등록은 `stopped`로 전환되어 남은 단계가 실행되지 않습니다. 이미 시작된 발송은 끝날 수 있으며, 등록·단계 이력과 기존 완료 사유는 보존됩니다. 딜·리드에 연결된 고객이나 고객·딜·리드가 연결된 회사는 여전히 `DELETION_BLOCKED`로 제외됩니다. 접수는 삭제 완료가 아니므로 `operationId`로 `salesmap-get-delete-operation`을 호출해 결과를 확인하세요.
 
@@ -1305,8 +1326,8 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-update-property` | 기존 필드 한 건의 이름·설명 수정, 단일·복수 선택 항목 추가·이름 변경·활성 상태 변경. 쓰기 동의와 필드 관리 수정 권한 필요. 필드·항목 삭제는 지원하지 않음 |
 | `salesmap-batch-update-objects` | 딜·리드·고객·회사·상품·커스텀 객체에 동일한 필드 변경을 일괄 접수. 대상 필드·관계가 지원하는 모드로 교체하거나 복수 값을 추가. 할 일·노트·견적 수정은 지원하지 않음 |
 | `salesmap-get-update-operation` | 접수한 일괄 수정의 진행 상태와 처리 결과 확인 |
-| `salesmap-delete-object` | 딜·리드·고객·회사·커스텀 객체의 레코드를 `records`에 이름 또는 ID로 지정해 삭제 접수. 시퀀스 등록만으로는 삭제 대상에서 제외하지 않음 |
-| `salesmap-get-delete-operation` | `operationId`로 본인이 접수한 레코드·노트·시퀀스 삭제 작업의 진행 상태와 항목별 결과 확인 |
+| `salesmap-batch-delete-objects` | 딜·리드·고객·회사·할 일·커스텀 객체 중 한 종류를 선택해 최대 100건 삭제 접수. `records`에 이름(할 일은 제목) 또는 ID 지정. 시퀀스 등록만으로는 삭제 대상에서 제외하지 않음 |
+| `salesmap-get-delete-operation` | `operationId`로 본인이 접수한 레코드(할 일 포함)·노트·시퀀스 삭제 작업의 진행 상태와 항목별 결과 확인 |
 | `salesmap-create-sequence-enroll` | 레코드 목록·수동 그룹·필드 조건(지원 필드의 이름·ID 참조, [상대 날짜](#mcp-relative-date-filters), [연결 객체의 필드](#mcp-related-field-filters) 사용 가능, 할 일 프리셋 제외)으로 미리보기 후 시퀀스에 등록 접수. 단계 오류가 있으면 접수하지 않음. 제외 건수는 `excludedCount`, 사유 조회용 ID는 `excludedResultId`로 반환 |
 | `salesmap-update-sequence-enroll` | 시퀀스를 이름 또는 ID로 지정하고 등록 ID 배열의 상태를 `pause`·`inProgress`·`complete`로 변경. 완료 사유는 `detailStatus`로 지정 |
 | `salesmap-delete-sequence-enroll` | 시퀀스를 이름 또는 ID로 지정하고 등록 ID 배열을 일괄 해제. 연결된 레코드는 삭제하지 않음 |
