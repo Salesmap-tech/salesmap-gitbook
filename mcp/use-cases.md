@@ -951,6 +951,25 @@ MCP 연결에 쓰기 동의가 필요합니다. 하나라도 조회하거나 수
 
 </details>
 
+### 상품 일괄 삭제와 결과 확인
+
+> ‘구형 기본팩’과 ‘구형 확장팩’을 삭제해 줘. 견적에 연결된 상품은 그대로 두고, 작업이 끝나면 어떤 상품이 삭제됐고 어떤 상품이 남았는지 알려줘.
+
+**삭제한 상품은 복구할 수 없습니다.** 해당 상품의 노트·첨부파일·가져오기 이력 항목도 삭제되고, 상품을 참조하는 필터 조건이 바뀔 수 있습니다.
+
+MCP 연결에서 ‘조회 및 변경’에 동의해야 합니다. 조회하거나 수정할 수 없는 상품이 하나라도 있으면 요청 전체를 접수하지 않습니다. 반면 견적에 연결된 상품은 그 상품만 제외하고 나머지를 접수합니다. 접수 후에도 실행 전에 권한과 견적 연결을 다시 확인하므로 상품별 결과를 확인하세요.
+
+<details>
+<summary>도구를 직접 호출할 때</summary>
+
+`salesmap-batch-delete-objects`에서 `object`를 `{ "id": "product" }`로 지정하고 `records`에 상품 이름(`name`) 또는 ID(`id`)를 최대 100건까지 넣으세요. 같은 상품은 한 번만 접수합니다.
+
+- **접수:** 견적에 연결된 상품은 `rejected`에 `DELETION_BLOCKED`로 표시됩니다. `acceptedCount`가 0이면 작업이 생성되지 않아 `operationId`가 `null`입니다.
+- **결과:** `operationId`로 `salesmap-get-delete-operation`을 조회하세요. `completed`이면 `records`에서 상품별로 `deleted`(삭제 확인), `rejected`(이 작업에서 삭제하지 않음), `outcome_unknown`(삭제 여부 미확인)을 확인하세요. 접수 후 견적에 연결된 상품은 실행 결과에 `rejected`와 `DELETION_BLOCKED`로 표시됩니다.
+- **결과 미확인:** 상품 ID로 원본을 확인하세요. 조회되지 않아도 삭제됐다고 단정하거나 자동으로 다시 요청하지 마세요.
+
+</details>
+
 ### 상품을 선택해 견적 생성
 
 > 클라우드 전환 프로젝트에 ‘도입 견적’ 한 건을 만들어줘. 기존 상품 ‘도입 서비스’를 단가 500만원, 수량 1로 넣고 메인 견적으로 지정하지 마. 필수 추가 필드가 있으면 먼저 알려줘.
@@ -1334,8 +1353,8 @@ Claude의 `salesmap` 커넥터 설정에는 도구별 실행 승인 메뉴가 �
 | `salesmap-update-property` | 기존 필드 한 건의 이름·설명 수정, 단일·복수 선택 항목 추가·이름 변경·활성 상태 변경. 쓰기 동의와 필드 관리 수정 권한 필요. 필드·항목 삭제는 지원하지 않음 |
 | `salesmap-batch-update-objects` | 딜·리드·고객·회사·상품·커스텀 객체에 동일한 필드 변경을 일괄 접수. 대상 필드·관계가 지원하는 모드로 교체하거나 복수 값을 추가. 할 일·노트·견적 수정은 지원하지 않음 |
 | `salesmap-get-update-operation` | 접수한 일괄 수정의 진행 상태와 처리 결과 확인 |
-| `salesmap-batch-delete-objects` | 딜·리드·고객·회사·할 일·커스텀 객체 중 한 종류를 선택해 최대 100건 삭제 접수. `records`에 이름(할 일은 제목) 또는 ID 지정. 시퀀스 등록만으로는 삭제 대상에서 제외하지 않음 |
-| `salesmap-get-delete-operation` | `operationId`로 본인이 접수한 레코드(할 일 포함)·노트·시퀀스 삭제 작업의 진행 상태와 항목별 결과 확인 |
+| `salesmap-batch-delete-objects` | 딜·리드·고객·회사·할 일·상품·커스텀 객체 중 한 종류를 선택해 최대 100건 삭제 접수. `records`에 이름(할 일은 제목) 또는 ID 지정. 견적에 연결된 상품은 제외하며, 시퀀스 등록만으로는 삭제 대상에서 제외하지 않음 |
+| `salesmap-get-delete-operation` | `operationId`로 본인이 접수한 레코드(할 일·상품 포함)·노트·시퀀스 삭제 작업의 진행 상태와 항목별 결과 확인 |
 | `salesmap-create-sequence-enroll` | 레코드 목록·수동 그룹·필드 조건(지원 필드의 이름·ID 참조, [상대 날짜](#mcp-relative-date-filters), [연결 객체의 필드](#mcp-related-field-filters) 사용 가능, 할 일 프리셋 제외)으로 미리보기 후 시퀀스에 등록 접수. 단계 오류가 있으면 접수하지 않음. 제외 건수는 `excludedCount`, 사유 조회용 ID는 `excludedResultId`로 반환 |
 | `salesmap-update-sequence-enroll` | 시퀀스를 이름 또는 ID로 지정하고 등록 ID 배열의 상태를 `pause`·`inProgress`·`complete`로 변경. 완료 사유는 `detailStatus`로 지정 |
 | `salesmap-delete-sequence-enroll` | 시퀀스를 이름 또는 ID로 지정하고 등록 ID 배열을 일괄 해제. 연결된 레코드는 삭제하지 않음 |
