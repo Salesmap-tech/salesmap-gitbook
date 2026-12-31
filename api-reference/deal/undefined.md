@@ -19,7 +19,7 @@
 
 | Name        | Type   | Description |
 | ----------- | ------ | ----------- |
-| `cursor`    | string | 페이지네이션을 위한 커서 |
+| `cursor`    | string | 첫 요청에서는 생략합니다. 다음 페이지는 이전 응답의 `data.nextCursor`를 그대로 전달하세요. 빈 문자열은 생략한 것으로 처리하며, 그 외의 값이 UUID 형식이 아니면 `400 Bad Request`를 반환합니다. |
 | `dealId` | string | 액티비티를 조회하려는 딜의 id |
 | `types`     | string | 조회할 활동 유형 목록. 여러 값은 쉼표로 구분합니다. 예: `MemoCreate,RecordingCreate` |
 | `startDate` | string | 조회 시작일. `YYYY-MM-DD` 또는 offset이 포함된 ISO date-time을 지원합니다. 날짜만 입력하면 KST 일 시작 시각으로 해석합니다. |
@@ -48,7 +48,7 @@
                 "recordingId": "<recordingId>"
             }
         ],
-        "nextCursor": "cursor"
+        "nextCursor": "2bc78e1c-1ed9-4fd7-897d-44c87764ea31"
     }
 }
 ```
